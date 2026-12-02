@@ -64,7 +64,7 @@ final class SingleSortLimited extends SortLimited
     
     public function applyLimit(int $limit): bool
     {
-        return $limit === 1;
+        return $limit >= 1;
     }
     
     public function limit(): int

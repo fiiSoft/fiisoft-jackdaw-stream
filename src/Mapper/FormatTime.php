@@ -4,9 +4,9 @@ namespace FiiSoft\Jackdaw\Mapper;
 
 use FiiSoft\Jackdaw\Exception\InvalidParamException;
 use FiiSoft\Jackdaw\Exception\UnsupportedValueException;
-use FiiSoft\Jackdaw\Mapper\Internal\StateMapper;
+use FiiSoft\Jackdaw\Mapper\Internal\BaseMapper;
 
-final class FormatTime extends StateMapper
+final class FormatTime extends BaseMapper
 {
     private string $format;
     
@@ -31,7 +31,19 @@ final class FormatTime extends StateMapper
         throw UnsupportedValueException::cannotCastNonTimeObjectToString($value);
     }
     
-    protected function buildValueMapper(iterable $stream): iterable
+    /**
+     * @inheritDoc
+     */
+    public function mapKey($key, $value = null): string
+    {
+        if ($key instanceof \DateTimeInterface) {
+            return $key->format($this->format);
+        }
+        
+        throw UnsupportedValueException::cannotCastNonTimeObjectToString($key);
+    }
+    
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $value) {
             if ($value instanceof \DateTimeInterface) {
@@ -40,5 +52,23 @@ final class FormatTime extends StateMapper
                 throw UnsupportedValueException::cannotCastNonTimeObjectToString($value);
             }
         }
+    }
+    
+    protected function buildValueToKeyMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $value) {
+            if ($value instanceof \DateTimeInterface) {
+                yield $value->format($this->format) => $value;
+            } else {
+                throw UnsupportedValueException::cannotCastNonTimeObjectToString($value);
+            }
+        }
+    }
+    
+    public function equals(Mapper $other): bool
+    {
+        return $other === $this || $other instanceof $this
+            && $other->mapperMode === $this->mapperMode
+            && $other->format === $this->format;
     }
 }

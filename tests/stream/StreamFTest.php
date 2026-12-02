@@ -28,16 +28,16 @@ final class StreamFTest extends TestCase
         $this->performTest009(false);
     }
     
-    public function test_increasing_with_onerror_handler(): void
+    public function test_increasing_alternative(): void
     {
         $this->performTest009(true);
     }
     
-    private function performTest009(bool $onError): void
+    private function performTest009(bool $alternative): void
     {
         $stream = Stream::from([4, 2, 3, 4, 1, 2, 5, 3, 4])->increasingTrend();
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -49,16 +49,16 @@ final class StreamFTest extends TestCase
         $this->performTest010(false);
     }
     
-    public function test_omitReps_with_onerror_handler(): void
+    public function test_omitReps_alternative(): void
     {
         $this->performTest010(true);
     }
     
-    private function performTest010(bool $onError): void
+    private function performTest010(bool $alternative): void
     {
         $stream = Stream::from([3, 2, 2, 4, 4, 1, 2, 1, 1, 1, 5, 5, 2, 2])->omitReps();
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -88,18 +88,18 @@ final class StreamFTest extends TestCase
         $this->performTest011(false);
     }
     
-    public function test_remember_with_onerror_handler(): void
+    public function test_remember_alternative(): void
     {
         $this->performTest011(true);
     }
     
-    private function performTest011(bool $onError): void
+    private function performTest011(bool $alternative): void
     {
         $registry = Registry::new();
         
         $stream = Stream::from(['e', 'a', 'b'])->remember($registry->value('foo'));
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -120,12 +120,12 @@ final class StreamFTest extends TestCase
         $this->performTest012(false);
     }
     
-    public function test_call_many_with_onerror_handler(): void
+    public function test_call_many_alternative(): void
     {
         $this->performTest012(true);
     }
     
-    private function performTest012(bool $onError): void
+    private function performTest012(bool $alternative): void
     {
         $data = [5, 2, 4, 1, 3];
         $value = null;
@@ -136,7 +136,7 @@ final class StreamFTest extends TestCase
                 self::assertSame(\array_shift($data), $value);
             });
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -150,16 +150,16 @@ final class StreamFTest extends TestCase
         $this->performTest013(false);
     }
     
-    public function test_callMax_with_onerror_handler(): void
+    public function test_callMax_alternative(): void
     {
         $this->performTest013(true);
     }
     
-    private function performTest013(bool $onError): void
+    private function performTest013(bool $alternative): void
     {
         $stream = Stream::from(['a', 'b', 'c', 'd'])->callMax(2, Consumers::sendValueTo($value));
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -178,14 +178,14 @@ final class StreamFTest extends TestCase
         $this->performTest014(true);
     }
     
-    private function performTest014(bool $onError): void
+    private function performTest014(bool $alternative): void
     {
         $countStrings = Consumers::counter();
         $countInts = Consumers::counter();
         
         $stream = Stream::from(['a', 1, 2, 'c', 3])->callWhen('is_string', $countStrings, $countInts);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -200,18 +200,18 @@ final class StreamFTest extends TestCase
         $this->performTest015(false);
     }
     
-    public function test_callWhile_with_onerror_handler(): void
+    public function test_callWhile_alternative(): void
     {
         $this->performTest015(true);
     }
     
-    private function performTest015(bool $onError): void
+    private function performTest015(bool $alternative): void
     {
         $numOfIntsAtTheBeginning = Consumers::counter();
         
         $stream = Stream::from([3, 2, 'a', 1, 2, 'b'])->callWhile('is_int', $numOfIntsAtTheBeginning);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -225,18 +225,18 @@ final class StreamFTest extends TestCase
         $this->performTest016(false);
     }
 
-    public function test_callUntil_with_onerror_handler(): void
+    public function test_callUntil_alternative(): void
     {
         $this->performTest016(true);
     }
     
-    private function performTest016(bool $onError): void
+    private function performTest016(bool $alternative): void
     {
         $numOfIntsAtTheBeginning = Consumers::counter();
         
         $stream = Stream::from([3, 2, 'a', 1, 2, 'b'])->callUntil('is_string', $numOfIntsAtTheBeginning);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -250,16 +250,16 @@ final class StreamFTest extends TestCase
         $this->performTest017(false);
     }
     
-    public function test_skipWhile_with_onerror_handler(): void
+    public function test_skipWhile_alternative(): void
     {
         $this->performTest017(true);
     }
     
-    private function performTest017(bool $onError): void
+    private function performTest017(bool $alternative): void
     {
         $stream = Stream::from([3, 2, 'a', 1, 2, 'b'])->skipWhile('is_int');
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -271,16 +271,16 @@ final class StreamFTest extends TestCase
         $this->performTest018(false);
     }
     
-    public function test_skipUntil_with_onerror_handler(): void
+    public function test_skipUntil_alternative(): void
     {
         $this->performTest018(true);
     }
     
-    private function performTest018(bool $onError): void
+    private function performTest018(bool $alternative): void
     {
         $stream = Stream::from([3, 2, 'a', 1, 2, 'b'])->skipUntil('is_string');
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -292,16 +292,16 @@ final class StreamFTest extends TestCase
         $this->performTest019(false);
     }
     
-    public function test_makeTuple_with_onerror_handler(): void
+    public function test_makeTuple_alternative(): void
     {
         $this->performTest019(true);
     }
     
-    private function performTest019(bool $onError): void
+    private function performTest019(bool $alternative): void
     {
         $stream = Stream::from(['a' => 1, 'b' => 2, 'c' => 3])->makeTuple();
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -313,16 +313,16 @@ final class StreamFTest extends TestCase
         $this->performTest020(false);
     }
     
-    public function test_makeTuple_assoc_with_onerror_handler(): void
+    public function test_makeTuple_assoc_alternative(): void
     {
         $this->performTest020(true);
     }
     
-    private function performTest020(bool $onError): void
+    private function performTest020(bool $alternative): void
     {
         $stream = Stream::from(['a' => 1, 'b' => 2, 'c' => 3])->makeTuple(true);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -337,16 +337,16 @@ final class StreamFTest extends TestCase
         $this->performTest021(false);
     }
     
-    public function test_unpackTuple_with_onerror_handler(): void
+    public function test_unpackTuple_alternative(): void
     {
         $this->performTest021(true);
     }
     
-    private function performTest021(bool $onError): void
+    private function performTest021(bool $alternative): void
     {
         $stream = Stream::from([['a', 1], ['b', 2], ['c', 3]])->unpackTuple();
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -358,18 +358,18 @@ final class StreamFTest extends TestCase
         $this->performTest022(false);
     }
     
-    public function test_unpackTuple_assoc_with_onerror_handler(): void
+    public function test_unpackTuple_assoc_alternative(): void
     {
         $this->performTest022(true);
     }
     
-    private function performTest022(bool $onError): void
+    private function performTest022(bool $alternative): void
     {
         $stream = Stream::from(
             [['key' => 'a', 'value' => 1], ['key' => 'b', 'value' => 2], ['key' => 'c', 'value' => 3]]
         )->unpackTuple(true);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -402,16 +402,16 @@ final class StreamFTest extends TestCase
         $this->performTest023(false);
     }
     
-    public function test_zip_with_onerror_handler(): void
+    public function test_zip_alternative(): void
     {
         $this->performTest023(true);
     }
     
-    private function performTest023(bool $onError): void
+    private function performTest023(bool $alternative): void
     {
         $stream = Stream::from([1, 2, 3, 4])->zip(['a', 'b', 'c']);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -423,16 +423,16 @@ final class StreamFTest extends TestCase
         $this->performTest024(false);
     }
 
-    public function test_zip_empty_string_with_onerror_handler(): void
+    public function test_zip_empty_string_alternative(): void
     {
         $this->performTest024(true);
     }
     
-    private function performTest024(bool $onError): void
+    private function performTest024(bool $alternative): void
     {
         $stream = Stream::from([1, 2, 3, 4])->zip();
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -560,7 +560,7 @@ final class StreamFTest extends TestCase
         self::assertSame(['f' => 22, 'i' => 24], $second->toArrayAssoc());
     }
     
-    public function test_unzip_with_onerror_handler(): void
+    public function test_unzip_alternative(): void
     {
         $rowset = [
             ['id' => 2, 'age' => 22, 'sex' => 'm'],
@@ -608,7 +608,7 @@ final class StreamFTest extends TestCase
         self::assertSame(['a', 'e', 'g', 'n'], Stream::from(['g', 'a', 'n', 'e'])->sort()->toArray());
     }
     
-    public function test_sort_map_with_onerror_handler(): void
+    public function test_sort_map_alternative(): void
     {
         self::assertSame(
             ['A', 'E', 'G', 'N'],
@@ -626,7 +626,7 @@ final class StreamFTest extends TestCase
         self::assertSame([5, 2, 3], Stream::from([5, 2, 3, 7, 1, 4])->limit(3)->toArray());
     }
     
-    public function test_limit_0_with_onerror_handler(): void
+    public function test_limit_0_alternative(): void
     {
         self::assertSame([], Stream::from([5, 2, 3, 7, 1, 4])->onError(OnError::skip())->limit(0)->toArray());
     }
@@ -641,7 +641,7 @@ final class StreamFTest extends TestCase
         self::assertSame([], Stream::empty()->best(1)->toArray());
     }
     
-    public function test_sortLimited_one_element_with_onerror_handler(): void
+    public function test_sortLimited_one_element_alternative(): void
     {
         self::assertSame(
             [6 => 1],
@@ -649,7 +649,7 @@ final class StreamFTest extends TestCase
         );
     }
     
-    public function test_sortLimited_on_empty_string_with_onerror_handler(): void
+    public function test_sortLimited_on_empty_string_alternative(): void
     {
         self::assertSame([], Stream::empty()->onError(OnError::skip())->best(5)->toArray());
     }
@@ -669,7 +669,7 @@ final class StreamFTest extends TestCase
         ], $actual);
     }
     
-    public function test_tail_sortLimited_with_onerror_handler(): void
+    public function test_tail_sortLimited_alternative(): void
     {
         $actual = Stream::from(['q','w','e','r','t','y','u','i','o','p','a','s','d','f','g','h','j','k','l','z','x'])
             ->onError(OnError::skip())
@@ -680,7 +680,7 @@ final class StreamFTest extends TestCase
         self::assertSame([12 => 'd', 13 => 'f', 14 => 'g'], $actual);
     }
     
-    public function test_sort_sortLimited_with_onerror_handler(): void
+    public function test_sort_sortLimited_alternative(): void
     {
         $actual = Stream::from(['q','w','e','r','t','r','e','w','q','t'])
             ->onError(OnError::skip())
@@ -717,7 +717,7 @@ final class StreamFTest extends TestCase
         ], $actual);
     }
     
-    public function test_sort_tail_sortLimited_with_onerror_handler(): void
+    public function test_sort_tail_sortLimited_alternative(): void
     {
         $actual = Stream::from(['q','w','e','r','t','r','e','w','q','t'])
             ->onError(OnError::skip())
@@ -750,7 +750,7 @@ final class StreamFTest extends TestCase
         ], $actual);
     }
     
-    public function test_shuffle_tail_sortLimited_with_onerror_handler(): void
+    public function test_shuffle_tail_sortLimited_alternative(): void
     {
         $actual = Stream::from(['q','w','e','r','t','r','e','w','q','t'])
             ->onError(OnError::skip())
@@ -811,11 +811,11 @@ final class StreamFTest extends TestCase
         $this->performTest025(true);
     }
     
-    private function performTest025(bool $onError): void
+    private function performTest025(bool $alternative): void
     {
         $stream = Stream::from([2, 5])->chunk(1);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -852,7 +852,7 @@ final class StreamFTest extends TestCase
         ], $actual);
     }
     
-    public function test_chunkBy_reindex_keys_with_onerror_handler(): void
+    public function test_chunkBy_reindex_keys_alternative(): void
     {
         $actual = Stream::from(['a', 'b', 1, 'c', 2, 3, 'd', 'e'])
             ->onError(OnError::skip())
@@ -868,7 +868,7 @@ final class StreamFTest extends TestCase
         ], $actual);
     }
     
-    public function test_chunkBy_preserve_keys_with_onerror_handler(): void
+    public function test_chunkBy_preserve_keys_alternative(): void
     {
         $actual = Stream::from(['a', 'b', 1, 'c', 2, 3, 'd', 'e'])
             ->onError(OnError::skip())
@@ -884,7 +884,7 @@ final class StreamFTest extends TestCase
         ], $actual);
     }
     
-    public function test_classify_with_onerror_handler(): void
+    public function test_classify_alternative(): void
     {
         $actual = Stream::from(['a', 1, 'b', 'c', 2, 3])
             ->onError(OnError::skip())
@@ -894,7 +894,7 @@ final class StreamFTest extends TestCase
         self::assertSame([1 => 'c', 0 => 3], $actual);
     }
     
-    public function test_countIn_with_onerror_handler(): void
+    public function test_countIn_alternative(): void
     {
         Stream::from([8, 2, 5, 1, 3])->onError(OnError::skip())->countIn($count)->run();
         
@@ -909,7 +909,7 @@ final class StreamFTest extends TestCase
         );
     }
     
-    public function test_mapWhen_with_onerror_handler(): void
+    public function test_mapWhen_alternative(): void
     {
         $actual = Stream::from(['a', 'b', 3, 'c', 2, 5])
             ->onError(OnError::skip())
@@ -924,12 +924,12 @@ final class StreamFTest extends TestCase
         $this->performTest026(false);
     }
     
-    public function test_mapFieldWhen_with_onerror_handler(): void
+    public function test_mapFieldWhen_alternative(): void
     {
         $this->performTest026(true);
     }
     
-    private function performTest026(bool $onError): void
+    private function performTest026(bool $alternative): void
     {
         $rowset = [
             ['id' => 1, 'temp' => '---'],
@@ -946,7 +946,7 @@ final class StreamFTest extends TestCase
                 Mappers::toFloat(),
             );
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -986,16 +986,16 @@ final class StreamFTest extends TestCase
         $this->performTest027(false);
     }
     
-    public function test_categorize_with_onerror_handler(): void
+    public function test_categorize_alternative(): void
     {
         $this->performTest027(true);
     }
     
-    private function performTest027(bool $onError): void
+    private function performTest027(bool $alternative): void
     {
         $stream = Stream::from([3, 6, 5, 2, 1, 4])->categorize(Discriminators::evenOdd(), true);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -1005,7 +1005,7 @@ final class StreamFTest extends TestCase
         ], $stream->toArrayAssoc());
     }
     
-    public function test_categorize_with_onerror_handler_and_DataCollector(): void
+    public function test_categorize_alternative_and_DataCollector(): void
     {
         $actual = Stream::from([3, 6, 5, 2, 1, 4])
             ->onError(OnError::skip())
@@ -1035,7 +1035,7 @@ final class StreamFTest extends TestCase
         self::assertSame(['A' => 2, 'B' => 4], $actual);
     }
     
-    public function test_mapKeyValue_OneArg_with_onerror_handler(): void
+    public function test_mapKeyValue_OneArg_alternative(): void
     {
         $actual = Stream::from(['a' => 1, 'b' => 2])
             ->onError(OnError::skip())
@@ -1080,7 +1080,7 @@ final class StreamFTest extends TestCase
         self::assertSame([1 => 'a', 'b'], $actual);
     }
     
-    public function test_mapKeyValue_ZeroArg_with_onerror_handler(): void
+    public function test_mapKeyValue_ZeroArg_alternative(): void
     {
         $data = new \InfiniteIterator(new \ArrayIterator([5 => 'e', 3 => 'f']));
         $data->rewind();
@@ -1130,17 +1130,17 @@ final class StreamFTest extends TestCase
         $this->performTest028(false);
     }
     
-    public function test_mapWhile_with_onerror_handler(): void
+    public function test_mapWhile_alternative(): void
     {
         $this->performTest028(true);
     }
     
-    private function performTest028(bool $onError): void
+    private function performTest028(bool $alternative): void
     {
         $stream = Stream::from([3, 2, 1, 0, 4, 5, 6])
             ->mapWhile(Filters::greaterThan(0), static fn(int $v): int => $v * 2);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -1152,17 +1152,17 @@ final class StreamFTest extends TestCase
         $this->performTest029(false);
     }
     
-    public function test_mapUntil_with_onerror_handler(): void
+    public function test_mapUntil_alternative(): void
     {
         $this->performTest029(true);
     }
     
-    private function performTest029(bool $onError): void
+    private function performTest029(bool $alternative): void
     {
         $stream = Stream::from([3, 2, 1, 0, 4, 5, 6])
             ->mapUntil(Filters::lessOrEqual(0), static fn(int $v): int => $v * 2);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -1174,45 +1174,45 @@ final class StreamFTest extends TestCase
         $this->performTest030(false);
     }
     
-    public function test_maxima_with_onerror_handler(): void
+    public function test_maxima_alternative(): void
     {
         $this->performTest030(true);
     }
     
-    private function performTest030(bool $onError): void
+    private function performTest030(bool $alternative): void
     {
         $stream = Stream::from([6, 4, 3, 2, 4, 5, 7, 6, 7, 8, 6, 5, 3, 3, 5, 2, 4, 1, 3, 5, 5, 3, 2, 4, 4, 5, 8, 9])
             ->onlyMaxima();
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
         self::assertSame([6, 7, 8, 5, 4, 9], $stream->toArray());
     }
     
-    public function test_reverse(): void
+    public function test_tail_reverse(): void
     {
         $this->performTest031(false);
     }
     
-    public function test_tail_reverse_with_onerror_handler(): void
+    public function test_tail_reverse_alternative(): void
     {
         $this->performTest031(true);
     }
     
-    private function performTest031(bool $onError): void
+    private function performTest031(bool $alternative): void
     {
         $stream = Stream::from(['e', 'a', 'h', 'q', 'f'])->tail(3)->reverse();
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
         self::assertSame([4 => 'f', 3 => 'q', 2 => 'h'], $stream->toArrayAssoc());
     }
     
-    public function test_reverse_empty_string_with_onerror_handler(): void
+    public function test_reverse_empty_string_alternative(): void
     {
         self::assertSame([], Stream::empty()->onError(OnError::skip())->reverse()->toArray());
     }
@@ -1222,16 +1222,16 @@ final class StreamFTest extends TestCase
         $this->performTest032(false);
     }
     
-    public function test_scan_with_onerror_handler(): void
+    public function test_scan_alternative(): void
     {
         $this->performTest032(true);
     }
     
-    private function performTest032(bool $onError): void
+    private function performTest032(bool $alternative): void
     {
         $stream = Stream::from([3, 4, 5])->scan(0, static fn(int $acc, int $curr): int => $acc + $curr);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
@@ -1243,16 +1243,16 @@ final class StreamFTest extends TestCase
         $this->performTest033(false);
     }
     
-    public function test_shuffle_chunked_with_onerror_handler(): void
+    public function test_shuffle_chunked_alternative(): void
     {
         $this->performTest033(true);
     }
     
-    private function performTest033(bool $onError): void
+    private function performTest033(bool $alternative): void
     {
         $stream = Stream::from([1, 2, 3, 4, 5, 6, 7, 8])->shuffle(3);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
@@ -1281,7 +1281,7 @@ final class StreamFTest extends TestCase
         self::assertSame($data, $actual);
     }
     
-    public function test_shuffle_all_empty_stream_with_onerror_handler(): void
+    public function test_shuffle_all_empty_stream_alternative(): void
     {
         self::assertEmpty(Stream::empty()->onError(OnError::skip())->shuffle()->toArray());
     }
@@ -1291,7 +1291,7 @@ final class StreamFTest extends TestCase
         self::assertSame([4 => 4, 1, 5], Stream::from([3, 6, 2, 8, 4, 1, 5])->tail(3)->toArrayAssoc());
     }
     
-    public function test_tail_empty_string_with_onerror_handler(): void
+    public function test_tail_empty_string_alternative(): void
     {
         self::assertSame([], Stream::empty()->onError(OnError::skip())->tail(5)->toArray());
     }
@@ -1301,7 +1301,7 @@ final class StreamFTest extends TestCase
         self::assertSame([2 => 3, 4, 5], Stream::from([1, 2, 3, 4, 5])->tail(3)->collect()->get());
     }
     
-    public function test_tail_sort_with_onerror_handler(): void
+    public function test_tail_sort_alternative(): void
     {
         $actual = Stream::from([8, 2, 5, 1, 7, 2, 5, 3, 6, 4, 2])
             ->onError(OnError::skip())
@@ -1312,7 +1312,7 @@ final class StreamFTest extends TestCase
         self::assertSame([5 => 2, 10 => 2, 7 => 3, 9 => 4, 6 => 5, 8 => 6], $actual);
     }
     
-    public function test_shuffle_tail_call_with_onerror_handler(): void
+    public function test_shuffle_tail_call_alternative(): void
     {
         $collector = Collectors::default();
         
@@ -1334,7 +1334,7 @@ final class StreamFTest extends TestCase
     
     public function test_tokenize(): void
     {
-        self::assertSame('abcdef', Stream::from(['a b', 'c d e', 'f'])->tokenize()->toString(''));
+        self::assertSame('abcdef', Stream::from(['a b', 'c d e', 'f'])->tokenize()->toString());
     }
     
     public function test_window(): void
@@ -1342,16 +1342,16 @@ final class StreamFTest extends TestCase
         $this->performTest034(false);
     }
     
-    public function test_window_with_onerror_handler(): void
+    public function test_window_alternative(): void
     {
         $this->performTest034(true);
     }
     
-    private function performTest034(bool $onError): void
+    private function performTest034(bool $alternative): void
     {
         $stream = Stream::from(['a', 'b', 'c', 'd', 'e', 'f'])->window(3, 2);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
@@ -1367,17 +1367,17 @@ final class StreamFTest extends TestCase
         $this->performTest035(false);
     }
     
-    public function test_accumulateUptrends_reindex_keys_with_onerror_handler(): void
+    public function test_accumulateUptrends_reindex_keys_alternative(): void
     {
         $this->performTest035(true);
     }
     
-    private function performTest035(bool $onError): void
+    private function performTest035(bool $alternative): void
     {
         $stream = Stream::from([4, 3, 2, 4, 5, 7, 6, 7, 8, 6, 5, 3, 3, 5, 2, 4, 1, 3, 5, 8, 9])
             ->accumulateUptrends(true);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
@@ -1395,16 +1395,16 @@ final class StreamFTest extends TestCase
         $this->performTest036(false);
     }
 
-    public function test_accumulateUptrends_keep_keys_with_onerror_handler(): void
+    public function test_accumulateUptrends_keep_keys_alternative(): void
     {
         $this->performTest036(true);
     }
     
-    private function performTest036(bool $onError): void
+    private function performTest036(bool $alternative): void
     {
         $stream = Stream::from([4, 3, 2, 4, 5, 7, 6, 7, 8, 6, 5, 3, 3, 5, 2, 4, 1, 3, 5, 8, 9])->accumulateUptrends();
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
@@ -1433,12 +1433,12 @@ final class StreamFTest extends TestCase
         self::assertSame([], Stream::empty()->segregate()->toArrayAssoc());
     }
     
-    public function test_segregate_empty_string_with_onerror_handler(): void
+    public function test_segregate_empty_string_alternative(): void
     {
         self::assertSame([], Stream::empty()->onError(OnError::skip())->segregate()->toArrayAssoc());
     }
     
-    public function test_segregate_with_onerror_handler(): void
+    public function test_segregate_alternative(): void
     {
         $actual = Stream::from([6, 1, 2, 5, 3, 3, 4, 3, 7, 0, 2, 3, 1, 5, 8, 2, 1, 5, 0, 3, 9, 2, 4])
             ->onError(OnError::skip())
@@ -1453,7 +1453,7 @@ final class StreamFTest extends TestCase
         ], $actual);
     }
     
-    public function test_segregate_one_bucket_with_onerror_handler(): void
+    public function test_segregate_one_bucket_alternative(): void
     {
         $actual = Stream::from([6, 1, 2, 5, 3, 3, 4, 3, 7, 0, 2, 3, 1, 5, 8, 2, 1, 5, 0, 3, 9, 2, 4])
             ->onError(OnError::skip())
@@ -1465,7 +1465,7 @@ final class StreamFTest extends TestCase
         ], $actual);
     }
     
-    public function test_tail_segregate_with_onerror_handler(): void
+    public function test_tail_segregate_alternative(): void
     {
         $actual = Stream::from([7, 2, 5, 1, 3, 5, 2, 6, 9, 4, 2, 6, 3, 4, 2, 1])
             ->onError(OnError::skip())
@@ -1479,7 +1479,7 @@ final class StreamFTest extends TestCase
         ], $actual);
     }
     
-    public function test_categorize_segregate_with_onerror_handler(): void
+    public function test_categorize_segregate_alternative(): void
     {
         $actual = Stream::from([7, 2, 5, 1, 3, 5, 2, 6])
             ->onError(OnError::skip())
@@ -1506,7 +1506,7 @@ final class StreamFTest extends TestCase
         ], $actual);
     }
     
-    public function test_shuffle_segregate_reindex_keys_with_onerror_handler(): void
+    public function test_shuffle_segregate_reindex_keys_alternative(): void
     {
         $actual = Stream::from([7, 2, 5, 1, 3, 5, 2, 6, 9, 4, 2, 6, 3, 4, 2, 1])
             ->onError(OnError::skip())
@@ -1608,7 +1608,7 @@ final class StreamFTest extends TestCase
         ], Stream::from(['A', 'a', 'B', 'b', 'C', 'c'])->fork('ctype_upper', $prototype)->toArrayAssoc());
     }
     
-    public function test_fork_with_onerror_handler_and_reducer(): void
+    public function test_fork_alternative_and_reducer(): void
     {
         $stream = Stream::from(['A', 'a', 'B', 'b', 'C', 'c'])
             ->onError(OnError::skip())
@@ -1620,7 +1620,7 @@ final class StreamFTest extends TestCase
         ], $stream->toArrayAssoc());
     }
     
-    public function test_Fork_with_onerror_handler_and_collector_with_keys_preserved(): void
+    public function test_Fork_alternative_and_collector_with_keys_preserved(): void
     {
         $result = Stream::from(['a' => 1, 2 => 'b', 'c' => 3])
             ->onError(OnError::abort())
@@ -1633,7 +1633,7 @@ final class StreamFTest extends TestCase
         ], $result);
     }
     
-    public function test_Fork_with_onerror_handler_and_collector_with_keys_reindexed(): void
+    public function test_Fork_alternative_and_collector_with_keys_reindexed(): void
     {
         $result = Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4])
             ->onError(OnError::abort())
@@ -1646,7 +1646,7 @@ final class StreamFTest extends TestCase
         ], $result);
     }
     
-    public function test_Fork_with_onerror_handler_and_Stream_with_boolean_discriminator(): void
+    public function test_Fork_alternative_and_Stream_with_boolean_discriminator(): void
     {
         $result = Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4])
             ->onError(OnError::abort())
@@ -1675,12 +1675,12 @@ final class StreamFTest extends TestCase
         $this->performTest037(false);
     }
     
-    public function test_feedMany_with_onerror_handler(): void
+    public function test_feedMany_alternative(): void
     {
         $this->performTest037(true);
     }
     
-    private function performTest037(bool $onError): void
+    private function performTest037(bool $alternative): void
     {
         $data = [1, 2, 3, 4, 5];
         
@@ -1688,7 +1688,7 @@ final class StreamFTest extends TestCase
         $lastThree = Stream::empty()->tail(3)->collect();
         $stream = Stream::from($data)->feed($firstThree, $lastThree);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
@@ -1705,7 +1705,7 @@ final class StreamFTest extends TestCase
         self::assertSame(['a', 2 => 'b', 4 => 'c'], \iterator_to_array($strings));
     }
     
-    public function test_groupBy_reindex_keys_with_onerror_handler(): void
+    public function test_groupBy_reindex_keys_alternative(): void
     {
         $grouped = Stream::from([5, 'h', 3, 'e', 8, 'a'])
             ->onError(OnError::skip())
@@ -1715,7 +1715,7 @@ final class StreamFTest extends TestCase
         self::assertSame(['h', 'e', 'a'], $grouped->get('strings')->get());
     }
     
-    public function test_groupBy_keep_keys_with_onerror_handler(): void
+    public function test_groupBy_keep_keys_alternative(): void
     {
         $grouped = Stream::from([5, 'h', 3, 'e', 8, 'a'])
             ->onError(OnError::skip())
@@ -1725,7 +1725,7 @@ final class StreamFTest extends TestCase
         self::assertSame([1 => 'h', 3 => 'e', 5 => 'a'], $grouped->get('strings')->get());
     }
     
-    public function test_reverse_groupBy_with_onerror_handler(): void
+    public function test_reverse_groupBy_alternative(): void
     {
         $grouped = Stream::from([5, 'h', 3, 'e', 8, 'a'])
             ->onError(OnError::skip())
@@ -1751,7 +1751,7 @@ final class StreamFTest extends TestCase
         ], Stream::from($rowset)->filterBy('age', Filters::greaterOrEqual(18))->toArray());
     }
     
-    public function test_iterate_stream_with_onError_handler_and_uncaught_exception(): void
+    public function test_iterate_stream_alternative_and_uncaught_exception(): void
     {
         $stream = Stream::from(['a', 'b', 'c', 'd'])
             ->map('strtoupper')
@@ -1777,7 +1777,7 @@ final class StreamFTest extends TestCase
         self::assertSame(['A', 'B', 'C'], $result);
     }
     
-    public function test_iterate_stream_with_onError_handler_and_onFinish_handler(): void
+    public function test_iterate_stream_alternative_and_onFinish_handler(): void
     {
         $finishHandlerFired = false;
         
@@ -1853,7 +1853,7 @@ final class StreamFTest extends TestCase
         self::assertSame(['a' => 3, 'b' => 5, 'c' => 2], $actual->toArrayAssoc());
     }
     
-    public function test_iterate_Registry_as_producer_with_onerror_handler(): void
+    public function test_iterate_Registry_as_producer_alternative(): void
     {
         $values = [3, 2, 5];
         
@@ -1869,7 +1869,7 @@ final class StreamFTest extends TestCase
         self::assertSame([3, 2, 5], $actual);
     }
     
-    public function test_iterate_Reference_as_producer_with_onerror_handler(): void
+    public function test_iterate_Reference_as_producer_alternative(): void
     {
         $values = [3, 2, 5];
         $current = \array_shift($values);
@@ -1884,7 +1884,7 @@ final class StreamFTest extends TestCase
         self::assertSame([3, 2, 5], $actual);
     }
     
-    public function test_iterate_ArrayIterator_with_onerror_handler(): void
+    public function test_iterate_ArrayIterator_alternative(): void
     {
         self::assertSame(
             ['a', 'b'],
@@ -1892,7 +1892,7 @@ final class StreamFTest extends TestCase
         );
     }
     
-    public function test_Flatteren_with_onerror_handler(): void
+    public function test_Flatteren_alternative(): void
     {
         self::assertSame(
             ['a', 'b', 'c', 'd'],
@@ -1900,7 +1900,7 @@ final class StreamFTest extends TestCase
         );
     }
     
-    public function test_combine_two_arrays_with_onerror_handler(): void
+    public function test_combine_two_arrays_alternative(): void
     {
         self::assertSame(
             ['a' => 1, 'b' => 2, 'c' => 3],
@@ -1913,23 +1913,23 @@ final class StreamFTest extends TestCase
         $this->performTest038(false);
     }
     
-    public function test_combined_with_onerror_handler(): void
+    public function test_combined_alternative(): void
     {
         $this->performTest038(true);
     }
     
-    private function performTest038(bool $onError): void
+    private function performTest038(bool $alternative): void
     {
         $stream = Producers::combinedFrom(['a', 'b', 'c'], new \ArrayIterator([1, 2, 3]))->stream();
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
         self::assertSame(['a' => 1, 'b' => 2, 'c' => 3], $stream->toArrayAssoc());
     }
     
-    public function test_Segregate_Reindex_default_with_onerror_handler(): void
+    public function test_Segregate_Reindex_default_alternative(): void
     {
         self::assertSame([
             [1 => 1, 3 => 1],
@@ -1938,7 +1938,7 @@ final class StreamFTest extends TestCase
         ], Stream::from([3, 1, 2, 1, 2])->segregate()->reindex()->onError(OnError::skip())->toArrayAssoc());
     }
     
-    public function test_Segregate_Reindex_default_with_onerror_handler_getLast(): void
+    public function test_Segregate_Reindex_default_alternative_getLast(): void
     {
         self::assertSame(
             [0 => 3],
@@ -1951,10 +1951,10 @@ final class StreamFTest extends TestCase
         $data = ['a', 'B', 'c', 'D', 'e', 'F', 'g', 'H', 'i', 'J', 'k', 'L', 'm', 'N', 'o'];
         $big = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q'];
         
-        self::assertSame('BDFHJLN', Stream::from($data)->onlyStrings()->readMany(1)->only($big)->toString(''));
-        self::assertSame('BFHLN', Stream::from($data)->onlyStrings()->readMany(2)->only($big)->toString(''));
-        self::assertSame('BDFHJLN', Stream::from($data)->onlyStrings()->readMany(3)->only($big)->toString(''));
-        self::assertSame('BDHJLN', Stream::from($data)->onlyStrings()->readMany(4)->only($big)->toString(''));
+        self::assertSame('BDFHJLN', Stream::from($data)->onlyStrings()->readMany(1)->only($big)->toString());
+        self::assertSame('BFHLN', Stream::from($data)->onlyStrings()->readMany(2)->only($big)->toString());
+        self::assertSame('BDFHJLN', Stream::from($data)->onlyStrings()->readMany(3)->only($big)->toString());
+        self::assertSame('BDHJLN', Stream::from($data)->onlyStrings()->readMany(4)->only($big)->toString());
     }
     
     public function test_sortLimited_with_one_item(): void

@@ -21,4 +21,9 @@ final class MemoReaderAdapter implements Discriminator
     {
         return $this->reader->read();
     }
+    
+    public function equals(Discriminator $other): bool
+    {
+        return $other === $this || $other instanceof $this && $other->reader->equals($this->reader);
+    }
 }

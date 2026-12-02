@@ -7,11 +7,12 @@ use FiiSoft\Jackdaw\Filter\Logic\ConditionalFilter;
 use FiiSoft\Jackdaw\Internal\Signal;
 use FiiSoft\Jackdaw\Operation\Filtering\FilterData\FilterConditionalData;
 use FiiSoft\Jackdaw\Operation\Internal\BaseOperation;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\IsRegularFilter;
 use FiiSoft\Jackdaw\Operation\Internal\Operations;
 use FiiSoft\Jackdaw\Operation\Internal\SingularOperation;
 use FiiSoft\Jackdaw\Operation\Operation;
 
-final class FilterMany extends BaseOperation implements SingularOperation
+final class FilterMany extends BaseOperation implements SingularOperation, IsRegularFilter
 {
     /** @var FilterConditionalData[] */
     private array $checks = [];

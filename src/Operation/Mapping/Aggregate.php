@@ -4,10 +4,11 @@ namespace FiiSoft\Jackdaw\Operation\Mapping;
 
 use FiiSoft\Jackdaw\Exception\InvalidParamException;
 use FiiSoft\Jackdaw\Operation\Internal\BaseOperation;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\ResetsKeys;
 use FiiSoft\Jackdaw\Operation\Mapping\Aggregate\FullAggregate;
 use FiiSoft\Jackdaw\Operation\Mapping\Aggregate\SingleAggregate;
 
-abstract class Aggregate extends BaseOperation
+abstract class Aggregate extends BaseOperation implements ResetsKeys
 {
     /** @var array<string|int> */
     protected array $keys;

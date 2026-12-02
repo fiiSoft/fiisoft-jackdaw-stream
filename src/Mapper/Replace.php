@@ -3,9 +3,9 @@
 namespace FiiSoft\Jackdaw\Mapper;
 
 use FiiSoft\Jackdaw\Exception\InvalidParamException;
-use FiiSoft\Jackdaw\Mapper\Internal\StateMapper;
+use FiiSoft\Jackdaw\Mapper\Internal\BaseMapper;
 
-final class Replace extends StateMapper
+final class Replace extends BaseMapper
 {
     /** @var string[]|string */
     private $search;
@@ -42,10 +42,47 @@ final class Replace extends StateMapper
         return \str_replace($this->search, $this->replace, $value);
     }
     
-    protected function buildValueMapper(iterable $stream): iterable
+    /**
+     * @inheritDoc
+     */
+    public function mapKey($key, $value = null)
+    {
+        return \str_replace($this->search, $this->replace, $key);
+    }
+    
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $value) {
             yield $key => \str_replace($this->search, $this->replace, $value);
         }
+    }
+    
+    protected function buildValueToKeyMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $value) {
+            yield \str_replace($this->search, $this->replace, $value) => $value;
+        }
+    }
+    
+    protected function buildKeyToKeyMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $key => $value) {
+            yield \str_replace($this->search, $this->replace, $key) => $value;
+        }
+    }
+    
+    protected function buildKeyToValueMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $key => $_) {
+            yield $key => \str_replace($this->search, $this->replace, $key);
+        }
+    }
+    
+    public function equals(Mapper $other): bool
+    {
+        return $other === $this || $other instanceof $this
+            && $other->mapperMode === $this->mapperMode
+            && $other->search === $this->search
+            && $other->replace === $this->replace;
     }
 }

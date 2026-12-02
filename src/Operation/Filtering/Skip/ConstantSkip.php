@@ -60,6 +60,11 @@ final class ConstantSkip extends Skip
         return IntNum::constant($this->offset);
     }
     
+    public function getOffset(): int
+    {
+        return $this->offset;
+    }
+    
     protected function __clone()
     {
         $this->isActive = true;

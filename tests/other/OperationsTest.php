@@ -14,7 +14,7 @@ use FiiSoft\Jackdaw\Internal\Check;
 use FiiSoft\Jackdaw\Internal\Pipe;
 use FiiSoft\Jackdaw\Internal\Signal;
 use FiiSoft\Jackdaw\Mapper\Mappers;
-use FiiSoft\Jackdaw\Memo\Inspector\SequenceIsFull;
+use FiiSoft\Jackdaw\Memo\Inspector\Inspectors;
 use FiiSoft\Jackdaw\Memo\Memo;
 use FiiSoft\Jackdaw\Operation\Collecting\Cache;
 use FiiSoft\Jackdaw\Operation\Exception\OperationExceptionFactory;
@@ -245,18 +245,19 @@ final class OperationsTest extends TestCase
     public function test_MapKey_can_merge_Value_with_FieldValue(): void
     {
         $first = OP::mapKey(Mappers::value());
-        $second = OP::mapKey(Mappers::fieldValue('foo'));
-        
+        $second = OP::mapKey(Mappers::field('foo'));
+
         self::assertTrue($first->mergeWith($second));
-        self::assertFalse($first->mergeWith(OP::mapKey(Mappers::simple('bar'))));
+        self::assertSame('bar', $first->mapper()->map(['foo' => 'bar']));
     }
-    
+
     public function test_MapKey_can_merge_FieldValue_with_Value(): void
     {
-        $first = OP::mapKey(Mappers::fieldValue('foo'));
+        $first = OP::mapKey(Mappers::field('foo'));
         $second = OP::mapKey(Mappers::value());
-        
+
         self::assertTrue($first->mergeWith($second));
+        self::assertSame('bar', $first->mapper()->map(['foo' => 'bar']));
     }
     
     public function test_MapKeyValue_throws_exception_when_number_of_arguments_accepted_by_mapper_is_invalid(): void
@@ -577,25 +578,26 @@ final class OperationsTest extends TestCase
     
     public function test_changing_limit_of_SortLimited(): void
     {
-        $sortLimited = OP::sortLimited(5);
-        self::assertSame(5, $sortLimited->limit());
+        $multi = OP::sortLimited(5);
+        self::assertSame(5, $multi->limit());
         
-        self::assertTrue($sortLimited->applyLimit(3));
-        self::assertSame(3, $sortLimited->limit());
+        self::assertTrue($multi->applyLimit(3));
+        self::assertSame(3, $multi->limit());
         
-        self::assertTrue($sortLimited->applyLimit(7));
-        self::assertSame(3, $sortLimited->limit());
+        self::assertTrue($multi->applyLimit(7));
+        self::assertSame(3, $multi->limit());
         
-        self::assertFalse($sortLimited->applyLimit(1));
+        self::assertFalse($multi->applyLimit(1));
         
-        $sortLimited = $sortLimited->createWithLimit(1);
-        self::assertSame(1, $sortLimited->limit());
+        $single = $multi->createWithLimit(1);
+        self::assertSame(1, $single->limit());
         
-        self::assertTrue($sortLimited->applyLimit(1));
-        self::assertFalse($sortLimited->applyLimit(2));
+        self::assertFalse($single->applyLimit(0));
+        self::assertTrue($single->applyLimit(1));
+        self::assertTrue($single->applyLimit(2));
         
-        $sortLimited = $sortLimited->createWithLimit(2);
-        self::assertSame(2, $sortLimited->limit());
+        $multi = $single->createWithLimit(2);
+        self::assertSame(2, $multi->limit());
     }
     
     public function test_Dispatch_throws_excpetion_when_param_handlers_is_empty(): void
@@ -918,10 +920,10 @@ final class OperationsTest extends TestCase
         //given
         $sequence = Memo::sequence();
         
-        $op1 = OP::filter($sequence->inspect(new SequenceIsFull()));
+        $op1 = OP::filter($sequence->inspect(Inspectors::isFull()));
         \assert($op1 instanceof StackableFilter);
         
-        $op2 = OP::omit($sequence->inspect(new SequenceIsFull()));
+        $op2 = OP::omit($sequence->inspect(Inspectors::isFull()));
         \assert($op2 instanceof StackableFilter);
         
         //when
@@ -1062,9 +1064,23 @@ final class OperationsTest extends TestCase
         $standardCacheOp = OP::cache();
         self::assertInstanceOf(Cache::class, $standardCacheOp);
         
-        $eagerCacheOp = $standardCacheOp->forceCollectingData();
+        $eagerCacheOp = $standardCacheOp->eagerCache();
         
         self::assertNotSame($standardCacheOp, $eagerCacheOp);
-        self::assertSame($eagerCacheOp, $eagerCacheOp->forceCollectingData());
+        self::assertSame($eagerCacheOp, $eagerCacheOp->eagerCache());
+    }
+    
+    public function test_reverseChunks_throws_exception_when_chunkSize_is_less_than_one(): void
+    {
+        $this->expectExceptionObject(InvalidParamException::describe('chunkSize', 0));
+        
+        OP::reverseChunks(0);
+    }
+    
+    public function test_chop_throws_exception_when_param_length_is_invalid(): void
+    {
+        $this->expectExceptionObject(InvalidParamException::describe('length', 0));
+        
+        OP::chop(0);
     }
 }

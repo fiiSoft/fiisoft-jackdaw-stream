@@ -28,6 +28,11 @@ final class InfiniteSequenceMemo extends BaseSequenceMemo
         return \count($this->entries);
     }
     
+    public function maxLength(): ?int
+    {
+        return null;
+    }
+    
     public function isEmpty(): bool
     {
         return empty($this->entries);
@@ -112,6 +117,8 @@ final class InfiniteSequenceMemo extends BaseSequenceMemo
     
     public function clear(): void
     {
+        parent::clear();
+        
         $this->entries = [];
     }
     

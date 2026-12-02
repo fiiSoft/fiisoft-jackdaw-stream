@@ -2,9 +2,10 @@
 
 namespace FiiSoft\Jackdaw\Mapper\Cast;
 
-use FiiSoft\Jackdaw\Mapper\Internal\StateMapper;
+use FiiSoft\Jackdaw\Mapper\Internal\BaseMapper;
+use FiiSoft\Jackdaw\Mapper\Mapper;
 
-final class ToArray extends StateMapper
+final class ToArray extends BaseMapper
 {
     private bool $appendKey;
     
@@ -29,7 +30,23 @@ final class ToArray extends StateMapper
         return $this->appendKey ? [$key => $value] : [$value];
     }
     
-    protected function buildValueMapper(iterable $stream): iterable
+    /**
+     * @inheritDoc
+     */
+    public function mapKey($key, $value = null)
+    {
+        if ($key instanceof \Traversable) {
+            return \iterator_to_array($key);
+        }
+        
+        if (\is_array($key)) {
+            return $key;
+        }
+    
+        return $this->appendKey ? [$key => $key] : [$key];
+    }
+    
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $value) {
             if ($value instanceof \Traversable) {
@@ -42,5 +59,12 @@ final class ToArray extends StateMapper
                 yield $key => [$value];
             }
         }
+    }
+    
+    public function equals(Mapper $other): bool
+    {
+        return $other === $this || $other instanceof $this
+            && $other->mapperMode === $this->mapperMode
+            && $other->appendKey === $this->appendKey;
     }
 }

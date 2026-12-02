@@ -2,7 +2,9 @@
 
 namespace FiiSoft\Jackdaw\Discriminator;
 
-final class ByKey implements Discriminator
+use FiiSoft\Jackdaw\Discriminator\Internal\StatelessDiscriminator;
+
+final class ByKey extends StatelessDiscriminator
 {
     /**
      * @inheritDoc

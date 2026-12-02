@@ -2,7 +2,9 @@
 
 namespace FiiSoft\Jackdaw\Reducer;
 
-final class Sum implements Reducer
+use FiiSoft\Jackdaw\Reducer\Internal\StatelessReducer;
+
+final class Sum extends StatelessReducer
 {
     /** @var float|int */
     private $result = 0;

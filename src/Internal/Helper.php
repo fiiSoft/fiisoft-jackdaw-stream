@@ -218,4 +218,33 @@ final class Helper
         
         return $reindex;
     }
+    
+    /**
+     * @param mixed $first REFERENCE
+     * @param mixed $second REFERENCE
+     */
+    public static function areReferencesTheSame(&$first, &$second): bool
+    {
+        $vars = [&$first, &$second];
+        
+        return \ReflectionReference::fromArrayElement($vars, 0)->getId()
+            === \ReflectionReference::fromArrayElement($vars, 1)->getId();
+    }
+    
+    /**
+     * @param array<string|int, mixed> $array
+     * @return array<string|int, mixed>
+     */
+    public static function shuffleKeepKeys(array $array): array
+    {
+        $keys = \array_keys($array);
+        \shuffle($keys);
+        
+        $result = [];
+        foreach ($keys as $key) {
+            $result[$key] = $array[$key];
+        }
+        
+        return $result;
+    }
 }

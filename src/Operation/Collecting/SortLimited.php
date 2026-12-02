@@ -7,10 +7,11 @@ use FiiSoft\Jackdaw\Comparator\Sorting\Sorting;
 use FiiSoft\Jackdaw\Internal\Signal;
 use FiiSoft\Jackdaw\Operation\Collecting\SortLimited\MultiSortLimited;
 use FiiSoft\Jackdaw\Operation\Collecting\SortLimited\SingleSortLimited;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\CollectsItems;
 use FiiSoft\Jackdaw\Operation\Internal\Limitable;
 use FiiSoft\Jackdaw\Producer\Producer;
 
-abstract class SortLimited extends BaseSort implements Limitable
+abstract class SortLimited extends BaseSort implements Limitable, CollectsItems
 {
     protected Sorting $sorting;
     

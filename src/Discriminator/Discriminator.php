@@ -13,4 +13,6 @@ interface Discriminator extends MapperReady, ComparatorReady, DiscriminatorReady
      * @return string|int|bool used to classify element to some group; just remember that bool will be cast to int
      */
     public function classify($value, $key = null);
+    
+    public function equals(Discriminator $other): bool;
 }

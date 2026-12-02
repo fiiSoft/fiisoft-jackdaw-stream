@@ -92,6 +92,14 @@ final class ResultItem implements ResultApi
     }
     
     /**
+     * @inheritDoc
+     */
+    public function value()
+    {
+        return $this->finalValue;
+    }
+    
+    /**
      * @inheritdoc
      */
     public function transform($transformer): self
@@ -139,7 +147,7 @@ final class ResultItem implements ResultApi
     /**
      * @inheritdoc
      */
-    public function toString(string $separator = ','): string
+    public function toString(string $separator = ''): string
     {
         if ($this->found || $this->finalValue !== null) {
             if (\is_array($this->finalValue)) {

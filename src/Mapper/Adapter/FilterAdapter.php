@@ -3,9 +3,10 @@
 namespace FiiSoft\Jackdaw\Mapper\Adapter;
 
 use FiiSoft\Jackdaw\Filter\Filter;
-use FiiSoft\Jackdaw\Mapper\Internal\StateMapper;
+use FiiSoft\Jackdaw\Mapper\Internal\BaseMapper;
+use FiiSoft\Jackdaw\Mapper\Mapper;
 
-final class FilterAdapter extends StateMapper
+final class FilterAdapter extends BaseMapper
 {
     private Filter $filter;
     
@@ -21,29 +22,32 @@ final class FilterAdapter extends StateMapper
      */
     public function map($value, $key = null): array
     {
-        $result = [];
-        
-        foreach ($value as $k => $v) {
-            if ($this->filter->isAllowed($v, $k)) {
-                $result[$k] = $v;
-            }
-        }
-        
-        return $result;
+        return \array_filter($value, fn($v, $k): bool => $this->filter->isAllowed($v, $k), \ARRAY_FILTER_USE_BOTH);
     }
     
-    protected function buildValueMapper(iterable $stream): iterable
+    /**
+     * @return array<string|int, mixed>
+     */
+    public function mapKey($key, $value = null): array
+    {
+        return \array_filter($key, fn($v, $k): bool => $this->filter->isAllowed($v, $k), \ARRAY_FILTER_USE_BOTH);
+    }
+    
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $value) {
-            $result = [];
-            
-            foreach ($value as $k => $v) {
-                if ($this->filter->isAllowed($v, $k)) {
-                    $result[$k] = $v;
-                }
-            }
-            
-            yield $key => $result;
+            yield $key => \array_filter(
+                $value,
+                fn($v, $k): bool => $this->filter->isAllowed($v, $k),
+                \ARRAY_FILTER_USE_BOTH
+            );
         }
+    }
+    
+    public function equals(Mapper $other): bool
+    {
+        return $other === $this || $other instanceof $this
+            && $other->mapperMode === $this->mapperMode
+            && $other->filter->equals($this->filter);
     }
 }

@@ -33,14 +33,14 @@ final class PrototypeATest extends TestCase
         $s9 = $s6->rsort()->limit(2);
         
         self::assertTrue($s1->isEmpty()->get());
-        self::assertSame('abcde', $s2->toString(''));
-        self::assertSame('ae', $s3->toString(''));
-        self::assertSame('AE', $s4->toString(''));
-        self::assertSame('12345', $s5->toString(''));
-        self::assertSame('135', $s6->toString(''));
-        self::assertSame('24', $s7->toString(''));
-        self::assertSame('6', $s8->toString(''));
-        self::assertSame('53', $s9->toString(''));
+        self::assertSame('abcde', $s2->toString());
+        self::assertSame('ae', $s3->toString());
+        self::assertSame('AE', $s4->toString());
+        self::assertSame('12345', $s5->toString());
+        self::assertSame('135', $s6->toString());
+        self::assertSame('24', $s7->toString());
+        self::assertSame('6', $s8->toString());
+        self::assertSame('53', $s9->toString());
         
         self::assertSame([2, 4], $s7->toArray());
         self::assertSame(3, $s6->skip(1)->first()->get());
@@ -162,12 +162,12 @@ final class PrototypeATest extends TestCase
         $stream = Stream::prototype(['a', 1, 'b', 2, 'c', 3, 'd', 4, 'e', 5])->call($counter);
         
         //first iteration
-        self::assertSame('abcde', $stream->onlyStrings()->toString(''));
+        self::assertSame('abcde', $stream->onlyStrings()->toString());
         
         self::assertSame(10, $counter->get());
         
         //second iteration
-        self::assertSame('12345', $stream->onlyIntegers()->toString(''));
+        self::assertSame('12345', $stream->onlyIntegers()->toString());
         
         self::assertSame(20, $counter->get());
     }
@@ -183,7 +183,7 @@ final class PrototypeATest extends TestCase
             ->callMax(2, $twice);
         
         //first iteration
-        self::assertSame('abcde', $stream->onlyStrings()->toString(''));
+        self::assertSame('abcde', $stream->onlyStrings()->toString());
         
         self::assertSame(1, $once->get());
         self::assertSame(2, $twice->get());
@@ -197,7 +197,7 @@ final class PrototypeATest extends TestCase
         $other = $stream->chunk(2, true)->unpackTuple();
         
         //third iteration
-        self::assertSame('abcde', $other->collectKeys()->toString(''));
+        self::assertSame('abcde', $other->collectKeys()->toString());
         
         self::assertSame(3, $once->get());
         self::assertSame(6, $twice->get());
@@ -342,12 +342,12 @@ final class PrototypeATest extends TestCase
         $this->performTest056(false);
     }
     
-    public function test_prototype_with_cache_with_onerror_handler(): void
+    public function test_prototype_with_cache_alternative(): void
     {
         $this->performTest056(true);
     }
     
-    private function performTest056(bool $onError): void
+    private function performTest056(bool $alternative): void
     {
         $stream = Stream::prototype(['a', 1, 'b', 2, 'c', 3, 'd', 4])
             ->onlyIntegers()
@@ -355,7 +355,7 @@ final class PrototypeATest extends TestCase
             ->cache()
             ->countIn($counterAfterCache);
         
-        if ($onError) {
+        if ($alternative) {
             $stream = $stream->onError(OnError::abort());
         }
         
@@ -398,17 +398,17 @@ final class PrototypeATest extends TestCase
         $this->performTest057(false);
     }
     
-    public function test_cache_can_handle_non_unique_keys_with_onerror_handler(): void
+    public function test_cache_can_handle_non_unique_keys_alternative(): void
     {
         $this->performTest057(true);
     }
     
-    private function performTest057(bool $onError): void
+    private function performTest057(bool $alternative): void
     {
         $counter = Consumers::counter();
         $stream = Stream::prototype([1, 2, 1, 3, 2, 1, 2])->flip()->callOnce($counter)->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream = $stream->onError(OnError::abort());
         }
         
@@ -427,16 +427,16 @@ final class PrototypeATest extends TestCase
         $this->performTest058(false);
     }
     
-    public function test_prototypes_wih_shared_cache_with_onerror_handler(): void
+    public function test_prototypes_wih_shared_cache_alternative(): void
     {
         $this->performTest058(true);
     }
     
-    private function performTest058(bool $onError): void
+    private function performTest058(bool $alternative): void
     {
         $stream1 = Stream::prototype(['a', 1, 'b', 2, 'c', 3, 'd', 4])->onlyIntegers()->countIn($counter)->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -458,16 +458,16 @@ final class PrototypeATest extends TestCase
         $this->performTest059(false);
     }
     
-    public function test_prototypes_wih_shared_cache_and_has_with_onerror_handler(): void
+    public function test_prototypes_wih_shared_cache_and_has_alternative(): void
     {
         $this->performTest059(true);
     }
     
-    private function performTest059(bool $onError): void
+    private function performTest059(bool $alternative): void
     {
         $stream1 = Stream::prototype(['a', 1, 'b', 2, 'c', 3, 'd', 4])->onlyIntegers()->countIn($counter)->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -491,12 +491,12 @@ final class PrototypeATest extends TestCase
         $this->performTest060(false);
     }
     
-    public function test_prototypes_wih_shared_cache_and_limit_with_onerror_handler(): void
+    public function test_prototypes_wih_shared_cache_and_limit_alternative(): void
     {
         $this->performTest060(true);
     }
     
-    private function performTest060(bool $onError): void
+    private function performTest060(bool $alternative): void
     {
         $stream1 = Stream::prototype(['a', 1, 'b', 2, 'c', 3, 'd', 4, 'e', 5, 'f', 6])
             ->onlyIntegers()
@@ -504,20 +504,20 @@ final class PrototypeATest extends TestCase
             ->countIn($counter)
             ->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
         $stream2 = $stream1->greaterThan(2);
         $stream3 = $stream1->lessOrEqual(2);
         
-        self::assertSame('3,4', $stream2->toString());
+        self::assertSame('3,4', $stream2->toString(','));
         self::assertSame(4, $counter);
         
-        self::assertSame('1,2', $stream3->toString());
+        self::assertSame('1,2', $stream3->toString(','));
         self::assertSame(4, $counter);
         
-        self::assertSame('1,2,3,4', $stream1->toString());
+        self::assertSame('1,2,3,4', $stream1->toString(','));
         self::assertSame(4, $counter);
     }
     
@@ -526,16 +526,16 @@ final class PrototypeATest extends TestCase
         $this->performTest061(false);
     }
     
-    public function test_prototypes_with_shared_cache_and_isEmpty_with_onerror_handler(): void
+    public function test_prototypes_with_shared_cache_and_isEmpty_alternative(): void
     {
         $this->performTest061(true);
     }
     
-    private function performTest061(bool $onError): void
+    private function performTest061(bool $alternative): void
     {
         $stream1 = Stream::prototype(['a', 1, 'b', 2, 'c', 3, 'd', 4])->onlyIntegers()->countIn($counter)->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::skip());
         }
         
@@ -563,16 +563,16 @@ final class PrototypeATest extends TestCase
         $this->performTest062(false);
     }
     
-    public function test_prototypes_with_shared_cache_and_first_with_onerror_handler(): void
+    public function test_prototypes_with_shared_cache_and_first_alternative(): void
     {
         $this->performTest062(true);
     }
     
-    private function performTest062(bool $onError): void
+    private function performTest062(bool $alternative): void
     {
         $stream1 = Stream::prototype(['a', 1, 'b', 2, 'c', 3, 'd', 4])->onlyIntegers()->countIn($counter)->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -600,16 +600,16 @@ final class PrototypeATest extends TestCase
         $this->performTest063(false);
     }
     
-    public function test_prototypes_with_shared_cache_and_find_with_onerror_handler(): void
+    public function test_prototypes_with_shared_cache_and_find_alternative(): void
     {
         $this->performTest063(true);
     }
     
-    private function performTest063(bool $onError): void
+    private function performTest063(bool $alternative): void
     {
         $stream1 = Stream::prototype(['a', 1, 'b', 2, 'c', 3, 'd', 4])->onlyIntegers()->countIn($counter)->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -622,7 +622,7 @@ final class PrototypeATest extends TestCase
         self::assertSame(2, $stream2->count()->get());
         self::assertSame(6, $counter);
         
-        self::assertSame('1,2', $stream3->toString());
+        self::assertSame('1,2', $stream3->toString(','));
         self::assertSame(6, $counter);
         
         self::assertSame(3, $stream2->first()->get());
@@ -640,12 +640,12 @@ final class PrototypeATest extends TestCase
         $this->performTest064(false);
     }
     
-    public function test_prototypes_with_shared_cache_and_sort_with_onerror_handler(): void
+    public function test_prototypes_with_shared_cache_and_sort_alternative(): void
     {
         $this->performTest064(true);
     }
     
-    private function performTest064(bool $onError): void
+    private function performTest064(bool $alternative): void
     {
         $stream1 = Stream::prototype(['a', 4, 'b', 2, 'c', 1, 'd', 3])
             ->onlyIntegers()
@@ -653,7 +653,7 @@ final class PrototypeATest extends TestCase
             ->sort()
             ->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -666,7 +666,7 @@ final class PrototypeATest extends TestCase
         self::assertSame(2, $stream2->count()->get());
         self::assertSame(4, $counter);
         
-        self::assertSame('1,2', $stream3->toString());
+        self::assertSame('1,2', $stream3->toString(','));
         self::assertSame(4, $counter);
         
         self::assertSame(3, $stream2->first()->get());
@@ -684,12 +684,12 @@ final class PrototypeATest extends TestCase
         $this->performTest065(false);
     }
     
-    public function test_prototypes_with_shared_cache_and_tail_with_onerror_handler(): void
+    public function test_prototypes_with_shared_cache_and_tail_alternative(): void
     {
         $this->performTest065(true);
     }
     
-    private function performTest065(bool $onError): void
+    private function performTest065(bool $alternative): void
     {
         $stream1 = Stream::prototype([6, 3, 'foo', 4, 7, 5, 'bar', 1, 2])
             ->onlyIntegers()
@@ -697,7 +697,7 @@ final class PrototypeATest extends TestCase
             ->tail(3)
             ->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -711,7 +711,7 @@ final class PrototypeATest extends TestCase
         
         $stream3 = $stream1->lessThan(5);
         
-        self::assertSame('1,2', $stream3->toString());
+        self::assertSame('1,2', $stream3->toString(','));
         self::assertSame(7, $counter);
     }
     
@@ -720,19 +720,19 @@ final class PrototypeATest extends TestCase
         $this->performTest066(false);
     }
     
-    public function test_prototypes_with_shared_cache_and_categorize_with_onerror_handler(): void
+    public function test_prototypes_with_shared_cache_and_categorize_alternative(): void
     {
         $this->performTest066(true);
     }
     
-    private function performTest066(bool $onError): void
+    private function performTest066(bool $alternative): void
     {
         $stream = Stream::prototype([6, 3, 9, 2, 5, 1, 4, 2, 8, 4, 6, 5, 2, 9])
             ->call($counter = Consumers::counter())
             ->categorize(Discriminators::evenOdd())
             ->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream = $stream->onError(OnError::abort());
         }
         
@@ -742,7 +742,7 @@ final class PrototypeATest extends TestCase
         self::assertSame(2, $stream->count()->get());
         self::assertSame(14, $counter->get());
         
-        self::assertSame('even,odd', $stream->collectKeys()->toString());
+        self::assertSame('even,odd', $stream->collectKeys()->toString(','));
         self::assertSame(14, $counter->get());
         
         self::assertSame([
@@ -791,7 +791,7 @@ final class PrototypeATest extends TestCase
         $this->performTest067(false, null);
     }
     
-    public function test_prototypes_with_shared_cache_and_consume_1_with_onerror_handler(): void
+    public function test_prototypes_with_shared_cache_and_consume_1_alternative(): void
     {
         $this->performTest067(true, null);
     }
@@ -801,19 +801,19 @@ final class PrototypeATest extends TestCase
         $this->performTest067(false, true);
     }
     
-    public function test_prototypes_with_shared_cache_and_consume_2_with_onerror_handler(): void
+    public function test_prototypes_with_shared_cache_and_consume_2_alternative(): void
     {
         $this->performTest067(true, true);
     }
     
-    private function performTest067(bool $onError, ?bool $reindex): void
+    private function performTest067(bool $alternative, ?bool $reindex): void
     {
         $stream1 = Stream::prototype()
             ->countIn($counter)
             ->categorize(Discriminators::evenOdd(), $reindex)
             ->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -857,7 +857,7 @@ final class PrototypeATest extends TestCase
         self::assertSame('[6,2]', $stream4->toJson());
         self::assertSame(17, $counter);
         
-        self::assertSame('even,odd', $stream1->collectKeys()->toString());
+        self::assertSame('even,odd', $stream1->collectKeys()->toString(','));
         self::assertSame(17, $counter);
     }
     
@@ -866,12 +866,12 @@ final class PrototypeATest extends TestCase
         $this->performTest068(false);
     }
     
-    public function test_prototype_with_cache_and_join_with_onerror_handler(): void
+    public function test_prototype_with_cache_and_join_alternative(): void
     {
         $this->performTest068(true);
     }
     
-    private function performTest068(bool $onError): void
+    private function performTest068(bool $alternative): void
     {
         $stream = Stream::prototype()
             ->join([1, 'a', 2, 3, 'b', 4, 5, 'c'])
@@ -879,11 +879,11 @@ final class PrototypeATest extends TestCase
             ->countIn($counter)
             ->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream = $stream->onError(OnError::abort());
         }
         
-        self::assertSame('abc', $stream->toString(''));
+        self::assertSame('abc', $stream->toString());
         self::assertSame(3, $counter);
         
         self::assertSame(3, $stream->count()->get());
@@ -891,13 +891,13 @@ final class PrototypeATest extends TestCase
         
         $other = $stream->join(['e', 6, 'f', 7]);
         
-        self::assertSame('abcef', $other->toString(''));
+        self::assertSame('abcef', $other->toString());
         self::assertSame(8, $counter);
         
-        self::assertSame('fecba', $other->reverse()->toString(''));
+        self::assertSame('fecba', $other->reverse()->toString());
         self::assertSame(8, $counter);
         
-        self::assertSame('abc', $stream->toString(''));
+        self::assertSame('abc', $stream->toString());
         self::assertSame(8, $counter);
     }
     
@@ -906,12 +906,12 @@ final class PrototypeATest extends TestCase
         $this->performTest069(false);
     }
     
-    public function test_prototype_with_shared_cache_and_join_with_onerror_handler(): void
+    public function test_prototype_with_shared_cache_and_join_alternative(): void
     {
         $this->performTest069(true);
     }
     
-    private function performTest069(bool $onError): void
+    private function performTest069(bool $alternative): void
     {
         $stream1 = Stream::prototype()
             ->join([1, 'a', 2, 3, 'b', 4, 5, 'c'])
@@ -919,36 +919,36 @@ final class PrototypeATest extends TestCase
             ->countIn($counter)
             ->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
         $stream2 = $stream1->map('strtoupper')->reverse();
         
-        self::assertSame('abc', $stream1->toString(''));
+        self::assertSame('abc', $stream1->toString());
         self::assertSame(3, $counter);
         
         self::assertSame(3, $stream1->count()->get());
         self::assertSame(3, $counter);
         
-        self::assertSame('CBA', $stream2->toString(''));
+        self::assertSame('CBA', $stream2->toString());
         self::assertSame(3, $counter);
         
         //when Producer has been changed, cache should be detached and reset;
         //cache in the new stream should be independent of other caches
         $stream3 = $stream2->join(['t', 1, 'u', 2, 'v']);
         
-        self::assertSame('VUTCBA', $stream3->toString(''));
+        self::assertSame('VUTCBA', $stream3->toString());
         self::assertSame(9, $counter);
         
-        self::assertSame('abc', $stream2->reverse()->map('strtolower')->toString(''));
+        self::assertSame('abc', $stream2->reverse()->map('strtolower')->toString());
         self::assertSame(9, $counter);
         
         self::assertSame(['b', 'c', 't', 'u'], $stream3->map('strtolower')->reverse()->skip(1)->limit(4)->toArray());
         self::assertSame(9, $counter);
         
         //detach of cache again
-        self::assertSame('a,b,c,e,f,g', $stream1->join([6, 'e', 7, 'f', 8, 'g'])->toString());
+        self::assertSame('a,b,c,e,f,g', $stream1->join([6, 'e', 7, 'f', 8, 'g'])->toString(','));
         self::assertSame(15, $counter);
         
         self::assertSame(3, $stream1->count()->get());
@@ -963,43 +963,43 @@ final class PrototypeATest extends TestCase
         $this->performTest070(false);
     }
     
-    public function test_prototype_with_cache_and_wrap_with_onerror_handler(): void
+    public function test_prototype_with_cache_and_wrap_alternative(): void
     {
         $this->performTest070(true);
     }
     
-    private function performTest070(bool $onError): void
+    private function performTest070(bool $alternative): void
     {
         $stream1 = Stream::prototype([1, 'a', 2, 3, 'b', 4, 5, 'c'])->onlyStrings()->countIn($counter)->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
         $stream2 = $stream1->map('strtoupper')->reverse();
         
-        self::assertSame('abc', $stream1->toString(''));
+        self::assertSame('abc', $stream1->toString());
         self::assertSame(3, $counter);
         
         self::assertSame(3, $stream1->count()->get());
         self::assertSame(3, $counter);
         
-        self::assertSame('CBA', $stream2->toString(''));
+        self::assertSame('CBA', $stream2->toString());
         self::assertSame(3, $counter);
         
         $stream3 = $stream2->wrap(['t', 1, 'u', 2]);
         
-        self::assertSame('UT', $stream3->toString(''));
+        self::assertSame('UT', $stream3->toString());
         self::assertSame(5, $counter);
         
-        self::assertSame('abc', $stream2->reverse()->map('strtolower')->toString(''));
+        self::assertSame('abc', $stream2->reverse()->map('strtolower')->toString());
         self::assertSame(5, $counter);
         
-        self::assertSame('u', $stream3->map('strtolower')->reverse()->skip(1)->toString(''));
+        self::assertSame('u', $stream3->map('strtolower')->reverse()->skip(1)->toString());
         self::assertSame(5, $counter);
         
         //detach of cache again
-        self::assertSame('e,f,g,h', $stream1->wrap([6, 'e', 7, 'f', 8, 'g', 9, 'h'])->toString());
+        self::assertSame('e,f,g,h', $stream1->wrap([6, 'e', 7, 'f', 8, 'g', 9, 'h'])->toString(','));
         self::assertSame(9, $counter);
         
         self::assertSame(3, $stream1->count()->get());
@@ -1014,17 +1014,17 @@ final class PrototypeATest extends TestCase
         $this->performTest071(false);
     }
     
-    public function test_prototype_transformation_with_onerror_handler(): void
+    public function test_prototype_transformation_alternative(): void
     {
         $this->performTest071(true);
     }
     
-    private function performTest071(bool $onError): void
+    private function performTest071(bool $alternative): void
     {
         $counter = Consumers::counter();
         $stream1 = Stream::prototype(['a', 'b', 1, 'c', 'd', 2, 'e'])->callOnce($counter)->onlyStrings();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -1058,7 +1058,7 @@ final class PrototypeATest extends TestCase
         $stream4 = $stream1->join([5, 'f', 6, 'g'])->reverse(); //new stream
         self::assertNotSame($stream1, $stream4);
         
-        self::assertSame('gfedcba', $stream4->toString('')); //iteration
+        self::assertSame('gfedcba', $stream4->toString()); //iteration
         self::assertSame(4, $counter->get());
         
         self::assertSame('fgh', $stream3->get());
@@ -1076,7 +1076,7 @@ final class PrototypeATest extends TestCase
         self::assertSame('ABCDE', $stream5->get());
         self::assertSame(4, $counter->get());
         
-        self::assertSame('gfedcba', $stream4->toString('')); //iteration
+        self::assertSame('gfedcba', $stream4->toString()); //iteration
         self::assertSame(5, $counter->get());
         
         self::assertSame('fgh', $stream3->get());
@@ -1097,7 +1097,7 @@ final class PrototypeATest extends TestCase
         self::assertSame('ABCDE', $stream5->get());
         self::assertSame(6, $counter->get());
         
-        self::assertSame('gfedcba', $stream4->toString('')); //iteration
+        self::assertSame('gfedcba', $stream4->toString()); //iteration
         self::assertSame(7, $counter->get());
         
         self::assertSame('fgh', $stream3->get());
@@ -1115,17 +1115,17 @@ final class PrototypeATest extends TestCase
         $this->performTest072(false);
     }
     
-    public function test_prototype_transformation_cache_with_onerror_handler(): void
+    public function test_prototype_transformation_cache_alternative(): void
     {
         $this->performTest072(true);
     }
     
-    private function performTest072(bool $onError): void
+    private function performTest072(bool $alternative): void
     {
         $counter = Consumers::counter();
         $stream1 = Stream::prototype(['a', 'b', 1, 'c', 'd', 2, 'e'])->callOnce($counter)->onlyStrings()->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -1159,7 +1159,7 @@ final class PrototypeATest extends TestCase
         $stream4 = $stream1->join([5, 'f', 6, 'g'])->reverse(); //new stream
         self::assertNotSame($stream1, $stream4);
         
-        self::assertSame('gfedcba', $stream4->toString('')); //iteration
+        self::assertSame('gfedcba', $stream4->toString()); //iteration
         self::assertSame(3, $counter->get());
         
         self::assertSame('fgh', $stream3->get());
@@ -1177,7 +1177,7 @@ final class PrototypeATest extends TestCase
         self::assertSame('ABCDE', $stream5->get());
         self::assertSame(3, $counter->get());
         
-        self::assertSame('gfedcba', $stream4->toString(''));
+        self::assertSame('gfedcba', $stream4->toString());
         self::assertSame(3, $counter->get());
         
         self::assertSame('fgh', $stream3->get());
@@ -1198,7 +1198,7 @@ final class PrototypeATest extends TestCase
         self::assertSame('ABCDE', $stream5->get());
         self::assertSame(4, $counter->get());
         
-        self::assertSame('gfedcba', $stream4->toString(''));
+        self::assertSame('gfedcba', $stream4->toString());
         self::assertSame(4, $counter->get());
         
         self::assertSame('fgh', $stream3->get());
@@ -1216,26 +1216,26 @@ final class PrototypeATest extends TestCase
         $this->performTest073(false);
     }
     
-    public function test_prototype_categorize_with_onerror_handler(): void
+    public function test_prototype_categorize_alternative(): void
     {
         $this->performTest073(true);
     }
     
-    private function performTest073(bool $onError): void
+    private function performTest073(bool $alternative): void
     {
         $stream1 = Stream::prototype(['a', 1, 'b', 2, 'c', 3])->categorize('is_string', true);
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
         self::assertSame(2, $stream1->count()->get());
         
         $stream2 = $stream1->filterKey(1);
-        self::assertSame('abc', $stream2->concat('')->toString());
+        self::assertSame('abc', $stream2->concat()->toString());
         
         $stream3 = $stream1->wrap(['d', 'e']);
-        self::assertSame('de', $stream3->filter(1, Check::KEY)->concat('')->toString());
+        self::assertSame('de', $stream3->filter(1, Check::KEY)->concat()->toString());
         
         $stream4 = $stream2->join(['f', 4, 'g'])->first()->transform(Reducers::concat());
         self::assertSame('abcfg', $stream4->get());
@@ -1248,19 +1248,19 @@ final class PrototypeATest extends TestCase
         $this->performTest074(false);
     }
     
-    public function test_prototype_categorize_cache_with_onerror_handler(): void
+    public function test_prototype_categorize_cache_alternative(): void
     {
         $this->performTest074(true);
     }
     
-    private function performTest074(bool $onError): void
+    private function performTest074(bool $alternative): void
     {
         $stream1 = Stream::prototype(['a', 1, 'b', 2, 'c', 3])
             ->countIn($counter)
             ->categorize('is_string', true)
             ->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -1268,11 +1268,11 @@ final class PrototypeATest extends TestCase
         self::assertSame(6, $counter);
         
         $stream2 = $stream1->filterKey(1);
-        self::assertSame('abc', $stream2->concat('')->toString());
+        self::assertSame('abc', $stream2->concat()->toString());
         self::assertSame(6, $counter);
         
         $stream3 = $stream1->wrap(['d', 'e']);
-        self::assertSame('de', $stream3->filter(1, Check::KEY)->concat('')->toString());
+        self::assertSame('de', $stream3->filter(1, Check::KEY)->concat()->toString());
         self::assertSame(6+2, $counter);
         
         $stream4 = $stream2->join(['f', 4, 'g'])->first()->transform(Reducers::concat());
@@ -1288,12 +1288,12 @@ final class PrototypeATest extends TestCase
         $this->performTest075(false);
     }
     
-    public function test_prototype_fork_with_onerror_handler(): void
+    public function test_prototype_fork_alternative(): void
     {
         $this->performTest075(true);
     }
     
-    private function performTest075(bool $onError): void
+    private function performTest075(bool $alternative): void
     {
         $counter = Consumers::counter();
         
@@ -1303,7 +1303,7 @@ final class PrototypeATest extends TestCase
             ->fork(Discriminators::evenOdd(), Stream::empty()->greaterOrEqual(5)->lessOrEqual(10)->collectValues())
             ->join([5, 2, 3, 'a', 4, 1, 6, 'b', 15, 2, 9, 'c', 3, 6, 4, 'd', 12]);
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -1341,12 +1341,12 @@ final class PrototypeATest extends TestCase
         $this->performTest076(false);
     }
     
-    public function test_prototype_fork_cache_with_onerror_handler(): void
+    public function test_prototype_fork_cache_alternative(): void
     {
         $this->performTest076(true);
     }
     
-    private function performTest076(bool $onError): void
+    private function performTest076(bool $alternative): void
     {
         $counter = Consumers::counter();
         
@@ -1357,7 +1357,7 @@ final class PrototypeATest extends TestCase
             ->join([5, 2, 3, 'a', 4, 1, 6, 'b', 15, 2, 9, 'c', 3, 6, 4, 'd', 12])
             ->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -1395,12 +1395,12 @@ final class PrototypeATest extends TestCase
         $this->performTest077(false);
     }
     
-    public function test_prototype_forkMatch_with_onerror_handler(): void
+    public function test_prototype_forkMatch_alternative(): void
     {
         $this->performTest077(true);
     }
     
-    private function performTest077(bool $onError): void
+    private function performTest077(bool $alternative): void
     {
         $counter = Consumers::counter();
         
@@ -1408,7 +1408,7 @@ final class PrototypeATest extends TestCase
             ->callOnce($counter)
             ->forkMatch($this->forkMatchDiscriminator(), $this->forkMatchHandlers());
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -1440,12 +1440,12 @@ final class PrototypeATest extends TestCase
         $this->performTest078(false);
     }
     
-    public function test_prototype_forkMatch_cache_with_onerror_handler(): void
+    public function test_prototype_forkMatch_cache_alternative(): void
     {
         $this->performTest078(true);
     }
     
-    private function performTest078(bool $onError): void
+    private function performTest078(bool $alternative): void
     {
         $counter = Consumers::counter();
         
@@ -1454,7 +1454,7 @@ final class PrototypeATest extends TestCase
             ->forkMatch($this->forkMatchDiscriminator(), $this->forkMatchHandlers())
             ->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -1543,12 +1543,12 @@ final class PrototypeATest extends TestCase
         $this->performTest079(false);
     }
     
-    public function test_prototype_forkMatch_2_with_onerror_handler(): void
+    public function test_prototype_forkMatch_2_alternative(): void
     {
         $this->performTest079(true);
     }
     
-    private function performTest079(bool $onError): void
+    private function performTest079(bool $alternative): void
     {
         $counter = Consumers::counter();
         
@@ -1565,7 +1565,7 @@ final class PrototypeATest extends TestCase
             ->flat(1)
             ->join([5, 2, 3, 'a', 4, 1, 6, 'b', 15, 2, 9, 'c', 3, 6, 4, 'd', 12]);
         
-        if ($onError) {
+        if ($alternative) {
             $stream = $stream->onError(OnError::abort());
         }
         
@@ -1591,12 +1591,12 @@ final class PrototypeATest extends TestCase
         $this->performTest080(false);
     }
     
-    public function test_prototype_gather_with_onerror_handler(): void
+    public function test_prototype_gather_alternative(): void
     {
         $this->performTest080(true);
     }
     
-    private function performTest080(bool $onError): void
+    private function performTest080(bool $alternative): void
     {
         $counter = Consumers::counter();
         
@@ -1606,7 +1606,7 @@ final class PrototypeATest extends TestCase
             ->gather(true)
             ->mapKey('numbers');
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -1643,12 +1643,12 @@ final class PrototypeATest extends TestCase
         $this->performTest081(false);
     }
     
-    public function test_prototype_gather_cache_1_with_onerror_handler(): void
+    public function test_prototype_gather_cache_1_alternative(): void
     {
         $this->performTest081(true);
     }
     
-    private function performTest081(bool $onError): void
+    private function performTest081(bool $alternative): void
     {
         $counter = Consumers::counter();
         
@@ -1659,7 +1659,7 @@ final class PrototypeATest extends TestCase
             ->mapKey('numbers')
             ->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -1696,12 +1696,12 @@ final class PrototypeATest extends TestCase
         $this->performTest103(false);
     }
     
-    public function test_prototype_gather_cache_2_with_onerror_handler(): void
+    public function test_prototype_gather_cache_2_alternative(): void
     {
         $this->performTest103(true);
     }
     
-    private function performTest103(bool $onError): void
+    private function performTest103(bool $alternative): void
     {
         $counter = Consumers::counter();
         
@@ -1711,7 +1711,7 @@ final class PrototypeATest extends TestCase
             ->gather(true)
             ->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -1748,12 +1748,12 @@ final class PrototypeATest extends TestCase
         $this->performTest104(false);
     }
     
-    public function test_prototype_gather_cache_3_with_onerror_handler(): void
+    public function test_prototype_gather_cache_3_alternative(): void
     {
         $this->performTest104(true);
     }
     
-    private function performTest104(bool $onError): void
+    private function performTest104(bool $alternative): void
     {
         $counter = Consumers::counter();
         
@@ -1763,7 +1763,7 @@ final class PrototypeATest extends TestCase
             ->gather()
             ->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -1800,31 +1800,31 @@ final class PrototypeATest extends TestCase
         $this->performTest082(false);
     }
     
-    public function test_prototype_reverse_with_onerror_handler(): void
+    public function test_prototype_reverse_alternative(): void
     {
         $this->performTest082(true);
     }
     
-    private function performTest082(bool $onError): void
+    private function performTest082(bool $alternative): void
     {
         $counter = Consumers::counter();
         $stream1 = Stream::prototype(['a', 'b', 'ef', 'c', 'd'])->callOnce($counter)->reverse();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
-        self::assertSame('dcefba', $stream1->toString('')); //iteration
+        self::assertSame('dcefba', $stream1->toString()); //iteration
         self::assertSame(1, $counter->get());
         
         $stream2 = $stream1->filter(Filters::length()->eq(1));
         
-        self::assertSame('dcba', $stream2->toString('')); //iteration
+        self::assertSame('dcba', $stream2->toString()); //iteration
         self::assertSame(2, $counter->get());
         
         $stream3 = $stream2->wrap(['x', 'yu', 'y', 'we', 'z'])->reverse();
         
-        self::assertSame('xyz', $stream3->toString('')); //iteration
+        self::assertSame('xyz', $stream3->toString()); //iteration
         self::assertSame(3, $counter->get());
         
         $stream4 = $stream1->join(['e', 'ghi', 's', 'jk', 'z'])->filter(Filters::length()->gt(1));
@@ -1832,13 +1832,13 @@ final class PrototypeATest extends TestCase
         self::assertSame('jk-ghi-ef', $stream4->toString('-')); //iteration
         self::assertSame(4, $counter->get());
         
-        self::assertSame('xyz', $stream3->toString('')); //iteration
+        self::assertSame('xyz', $stream3->toString()); //iteration
         self::assertSame(5, $counter->get());
         
-        self::assertSame('dcba', $stream2->toString('')); //iteration
+        self::assertSame('dcba', $stream2->toString()); //iteration
         self::assertSame(6, $counter->get());
         
-        self::assertSame('dcefba', $stream1->toString('')); //iteration
+        self::assertSame('dcefba', $stream1->toString()); //iteration
         self::assertSame(7, $counter->get());
     }
     
@@ -1847,31 +1847,31 @@ final class PrototypeATest extends TestCase
         $this->performTest083(false);
     }
     
-    public function test_prototype_reverse_cache_with_onerror_handler(): void
+    public function test_prototype_reverse_cache_alternative(): void
     {
         $this->performTest083(true);
     }
     
-    private function performTest083(bool $onError): void
+    private function performTest083(bool $alternative): void
     {
         $counter = Consumers::counter();
         $stream1 = Stream::prototype(['a', 'b', 'ef', 'c', 'd'])->callOnce($counter)->reverse()->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
-        self::assertSame('dcefba', $stream1->toString('')); //iteration
+        self::assertSame('dcefba', $stream1->toString()); //iteration
         self::assertSame(1, $counter->get());
         
         $stream2 = $stream1->filter(Filters::length()->eq(1));
         
-        self::assertSame('dcba', $stream2->toString(''));
+        self::assertSame('dcba', $stream2->toString());
         self::assertSame(1, $counter->get());
         
         $stream3 = $stream2->wrap(['x', 'yu', 'y', 'we', 'z'])->reverse();
         
-        self::assertSame('xyz', $stream3->toString('')); //iteration
+        self::assertSame('xyz', $stream3->toString()); //iteration
         self::assertSame(2, $counter->get());
         
         $stream4 = $stream1->join(['e', 'ghi', 's', 'jk', 'z'])->filter(Filters::length()->gt(1));
@@ -1879,13 +1879,13 @@ final class PrototypeATest extends TestCase
         self::assertSame('jk-ghi-ef', $stream4->toString('-')); //iteration
         self::assertSame(3, $counter->get());
         
-        self::assertSame('xyz', $stream3->toString(''));
+        self::assertSame('xyz', $stream3->toString());
         self::assertSame(3, $counter->get());
         
-        self::assertSame('dcba', $stream2->toString(''));
+        self::assertSame('dcba', $stream2->toString());
         self::assertSame(3, $counter->get());
         
-        self::assertSame('dcefba', $stream1->toString(''));
+        self::assertSame('dcefba', $stream1->toString());
         self::assertSame(3, $counter->get());
     }
     
@@ -1894,12 +1894,12 @@ final class PrototypeATest extends TestCase
         $this->performTest084(false);
     }
     
-    public function test_prototype_segregate_with_onerror_handler(): void
+    public function test_prototype_segregate_alternative(): void
     {
         $this->performTest084(true);
     }
     
-    private function performTest084(bool $onError): void
+    private function performTest084(bool $alternative): void
     {
         $counter = Consumers::counter();
         
@@ -1909,7 +1909,7 @@ final class PrototypeATest extends TestCase
             ->lessOrEqual(5)
             ->segregate(null, true);
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         
@@ -1954,12 +1954,12 @@ final class PrototypeATest extends TestCase
         $this->performTest085(false);
     }
     
-    public function test_prototype_segregate_cache_with_onerror_handler(): void
+    public function test_prototype_segregate_cache_alternative(): void
     {
         $this->performTest085(true);
     }
     
-    private function performTest085(bool $onError): void
+    private function performTest085(bool $alternative): void
     {
         $counter = Consumers::counter();
         
@@ -1970,7 +1970,7 @@ final class PrototypeATest extends TestCase
             ->segregate(null, true)
             ->cache();
         
-        if ($onError) {
+        if ($alternative) {
             $stream1 = $stream1->onError(OnError::abort());
         }
         

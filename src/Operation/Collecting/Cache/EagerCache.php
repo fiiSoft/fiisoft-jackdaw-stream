@@ -43,7 +43,7 @@ final class EagerCache extends Cache
         return true;
     }
     
-    public function forceCollectingData(): Cache
+    public function eagerCache(): Cache
     {
         return $this;
     }

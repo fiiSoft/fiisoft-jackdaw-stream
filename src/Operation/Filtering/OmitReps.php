@@ -9,8 +9,9 @@ use FiiSoft\Jackdaw\Comparator\Comparison\Comparison;
 use FiiSoft\Jackdaw\Internal\Item;
 use FiiSoft\Jackdaw\Internal\Signal;
 use FiiSoft\Jackdaw\Operation\Internal\BaseOperation;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\DoesntChangeItems;
 
-final class OmitReps extends BaseOperation
+final class OmitReps extends BaseOperation implements DoesntChangeItems
 {
     private Comparer $comparer;
     

@@ -92,4 +92,25 @@ abstract class ToTime extends BaseMapper
         $this->format = $format;
         $this->timeZone = $timeZone;
     }
+    
+    final protected function areFormatAndTimeZoneTheSameAsIn(self $other): bool
+    {
+        if ($other->format !== $this->format) {
+            return false;
+        }
+        
+        if ($other->timeZone === null) {
+            if ($this->timeZone === null) {
+                return true;
+            }
+            
+            return $this->timeZone->getName() === \date_default_timezone_get();
+        }
+        
+        if ($this->timeZone === null) {
+            return $other->timeZone->getName() === \date_default_timezone_get();
+        }
+        
+        return $other->timeZone->getName() === $this->timeZone->getName();
+    }
 }

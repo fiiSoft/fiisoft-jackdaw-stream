@@ -2,7 +2,9 @@
 
 namespace FiiSoft\Jackdaw\Reducer;
 
-final class MinMax implements Reducer
+use FiiSoft\Jackdaw\Reducer\Internal\StatelessReducer;
+
+final class MinMax extends StatelessReducer
 {
     private bool $isFirst = true;
     

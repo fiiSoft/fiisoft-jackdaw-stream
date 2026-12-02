@@ -2,7 +2,9 @@
 
 namespace FiiSoft\Jackdaw\Reducer;
 
-final class Product implements Reducer
+use FiiSoft\Jackdaw\Reducer\Internal\StatelessReducer;
+
+final class Product extends StatelessReducer
 {
     /** @var float|int */
     private $result = 1;

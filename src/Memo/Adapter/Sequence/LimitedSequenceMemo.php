@@ -88,6 +88,8 @@ final class LimitedSequenceMemo extends BaseSequenceMemo
     
     public function clear(): void
     {
+        parent::clear();
+        
         $this->buffer->clear();
         
         foreach ($this->observers as $observer) {
@@ -122,6 +124,11 @@ final class LimitedSequenceMemo extends BaseSequenceMemo
     public function count(): int
     {
         return $this->buffer->count();
+    }
+    
+    public function maxLength(): int
+    {
+        return $this->length;
     }
     
     /**

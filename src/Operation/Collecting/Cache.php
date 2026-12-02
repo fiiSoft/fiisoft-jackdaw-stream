@@ -66,5 +66,5 @@ abstract class Cache extends BaseOperation implements Detachable, DataAware
         $this->cache->data = $data;
     }
     
-    abstract public function forceCollectingData(): self;
+    abstract public function eagerCache(): self;
 }

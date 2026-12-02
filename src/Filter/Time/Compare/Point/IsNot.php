@@ -26,6 +26,6 @@ final class IsNot extends PointTimeComp
     
     public function negation(): TimeComparator
     {
-        return new Is($this->time);
+        return new TimeIs($this->time);
     }
 }

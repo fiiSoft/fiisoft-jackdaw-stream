@@ -12,14 +12,14 @@ use FiiSoft\Jackdaw\Handler\{ErrorHandler, OnError};
 use FiiSoft\Jackdaw\Internal\{Check, Collection\BaseStreamCollection, Destroyable, Executable, Helper, Item,
     Iterator\Interruption, Mode, Pipe, Pipe\ChainOperationResult, Signal, State\Source, State\SourceData,
     State\SourceNotReady, State\Sources, State\StreamSource, StreamPipe};
-use FiiSoft\Jackdaw\Mapper\{Internal\ConditionalExtract, MapperReady, Mappers};
+use FiiSoft\Jackdaw\Mapper\{MapperReady, Mappers};
 use FiiSoft\Jackdaw\Memo\MemoWriter;
 use FiiSoft\Jackdaw\Operation\Internal\{DispatchReady, ForkReady, Operations};
 use FiiSoft\Jackdaw\Operation\LastOperation;
 use FiiSoft\Jackdaw\Operation\Operation;
 use FiiSoft\Jackdaw\Operation\Special\{Assert\AssertionFailed, Iterate};
 use FiiSoft\Jackdaw\Operation\Terminating\FinalOperation;
-use FiiSoft\Jackdaw\Producer\{Internal\EmptyProducer, MultiProducer, Producer, ProducerReady, Producers};
+use FiiSoft\Jackdaw\Producer\{MultiProducer, Producer, ProducerReady, Producers, Tech\EmptyProducer};
 use FiiSoft\Jackdaw\Reducer\Reducer;
 use FiiSoft\Jackdaw\ValueRef\IntProvider;
 
@@ -152,7 +152,7 @@ final class Stream extends StreamSource
     }
     
     /**
-     * @param IntProvider|callable|int $offset
+     * @param IntProvider|\Traversable<int>|iterable<int>|callable|int $offset
      */
     public function skip($offset): Stream
     {
@@ -481,8 +481,21 @@ final class Stream extends StreamSource
         return $this->map(Mappers::reorderKeys($keys));
     }
     
+    public function copyKeyToValue(): Stream
+    {
+        return $this->addOperation(Operations::copyKeyToValue());
+    }
+    
+    public function copyValueToKey(): Stream
+    {
+        return $this->addOperation(Operations::copyValueToKey());
+    }
+    
     /**
-     * @param MapperReady|callable|iterable|mixed $mapper
+     * It's a value-to-value mapping operation.
+     * It sends (value, key) to the Mapper and the result is assigned to the value.
+     *
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
      */
     public function map($mapper): Stream
     {
@@ -490,9 +503,52 @@ final class Stream extends StreamSource
     }
     
     /**
+     * It's a value-to-key mapping operation.
+     * It sends (value, key) to the Mapper and the result is assigned to the key.
+     *
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
+     */
+    public function mapKey($mapper): Stream
+    {
+        return $this->addOperation(Operations::mapKey($mapper));
+    }
+    
+    /**
+     * It's a key-to-key mapping operation.
+     * It sends (key, value) to the Mapper and the result is assigned to the key.
+     *
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
+     */
+    public function key($mapper): Stream
+    {
+        return $this->addOperation(Operations::key($mapper));
+    }
+    
+    /**
+     * It's a key-to-value mapping operation.
+     * It sends (key, value) to the Mapper and the result is assigned to the value.
+     *
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
+     */
+    public function keyToValue($mapper): Stream
+    {
+        return $this->addOperation(Operations::keyToValue($mapper));
+    }
+    
+    /**
+     * This is specialized map operation which maps both key and value at the same time.
+     * Callable $factory can accept zero, one (value) or two (value, key) params and MUST return array
+     * with exactly one element - new pair of [key => value] passed to next step in stream.
+     */
+    public function mapKV(callable $keyValueMapper): Stream
+    {
+        return $this->addOperation(Operations::mapKeyValue($keyValueMapper));
+    }
+    
+    /**
      * @param FilterReady|callable|array<string|int, mixed>|scalar $condition
-     * @param MapperReady|callable|iterable|mixed $mapper
-     * @param MapperReady|callable|iterable|mixed|null $elseMapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed|null $elseMapper
      */
     public function mapWhen($condition, $mapper, $elseMapper = null): Stream
     {
@@ -501,7 +557,7 @@ final class Stream extends StreamSource
     
     /**
      * @param string|int $field
-     * @param MapperReady|callable|iterable|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
      */
     public function mapField($field, $mapper): Stream
     {
@@ -511,8 +567,8 @@ final class Stream extends StreamSource
     /**
      * @param string|int $field
      * @param FilterReady|callable|array<string|int, mixed>|scalar $condition
-     * @param MapperReady|callable|iterable|mixed $mapper
-     * @param MapperReady|callable|iterable|mixed|null $elseMapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed|null $elseMapper
      */
     public function mapFieldWhen($field, $condition, $mapper, $elseMapper = null): Stream
     {
@@ -521,7 +577,7 @@ final class Stream extends StreamSource
     
     /**
      * @param FilterReady|callable|array<string|int, mixed>|scalar $condition
-     * @param MapperReady|callable|iterable|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
      */
     public function mapWhile($condition, $mapper): Stream
     {
@@ -530,7 +586,7 @@ final class Stream extends StreamSource
     
     /**
      * @param FilterReady|callable|array<string|int, mixed>|scalar $condition
-     * @param MapperReady|callable|iterable|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
      */
     public function mapUntil($condition, $mapper): Stream
     {
@@ -539,7 +595,7 @@ final class Stream extends StreamSource
     
     /**
      * @param DiscriminatorReady|callable|array<string|int> $discriminator
-     * @param array<string|int, MapperReady|callable|iterable|mixed> $mappers
+     * @param array<string|int, MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed> $mappers
      */
     public function mapBy($discriminator, array $mappers): Stream
     {
@@ -549,7 +605,7 @@ final class Stream extends StreamSource
     /**
      * Syntax sugar for $stream->mapBy(Discriminators::byKey(), $mappers)
      *
-     * @param array<string|int, MapperReady|callable|iterable|mixed> $mappers
+     * @param array<string|int, MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed> $mappers
      */
     public function mapByKey(array $mappers): Stream
     {
@@ -559,6 +615,27 @@ final class Stream extends StreamSource
     public function mapArgs(callable $mapper): Stream
     {
         return $this->addOperation(Operations::mapArgs($mapper));
+    }
+    
+    /**
+     * Syntax sugar. It maps only values, which must be string or int.
+     *
+     * @param array<string|int, mixed> $dictionary
+     */
+    public function substitute(array $dictionary): Stream
+    {
+        return $this->map(Mappers::dictionary($dictionary));
+    }
+    
+    /**
+     * Syntax sugar. It maps only values, which must be string or int.
+     *
+     * @param array<string|int, mixed> $dictionary
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $orElse
+     */
+    public function substituteOrElse(array $dictionary, $orElse): Stream
+    {
+        return $this->map(Mappers::dictionaryOrElse($dictionary, $orElse));
     }
     
     /**
@@ -579,26 +656,6 @@ final class Stream extends StreamSource
     public function classifyBy($field, $orElse = null): Stream
     {
         return $this->classify(Discriminators::byField($field, $orElse));
-    }
-    
-    /**
-     * Allows key mapping. If a string (but not callable) or an int is given, exactly that value is set as key.
-     *
-     * @param MapperReady|callable|iterable|mixed $mapper
-     */
-    public function mapKey($mapper): Stream
-    {
-        return $this->addOperation(Operations::mapKey($mapper));
-    }
-    
-    /**
-     * This is specialized map operation which maps both key and value at the same time.
-     * Callable $factory can accept zero, one (value) or two (value, key) params and MUST return array
-     * with exactly one element - new pair of [key => value] passed to next step in stream.
-     */
-    public function mapKV(callable $keyValueMapper): Stream
-    {
-        return $this->addOperation(Operations::mapKeyValue($keyValueMapper));
     }
     
     /**
@@ -761,6 +818,14 @@ final class Stream extends StreamSource
     }
     
     /**
+     * @param ComparatorReady|callable|null $comparison
+     */
+    public function uniqueLast($comparison = null): Stream
+    {
+        return $this->addOperation(Operations::uniqueLast($comparison));
+    }
+    
+    /**
      * @param string|int ...$fields field(s) to sort by, e.g. "name asc", "salary desc", 0, 3, "1 asc", "3 desc"
      */
     public function sortBy(...$fields): Stream
@@ -809,8 +874,8 @@ final class Stream extends StreamSource
     }
     
     /**
-     * Collect all incoming elements from stream and when there are no more elements,
-     * reverse their order and start streaming again.
+     * Collect all incoming elements from the stream, and when there are no more elements,
+     * reverse their order and re-emit them. Non-unique keys are preserved.
      */
     public function reverse(): Stream
     {
@@ -818,14 +883,66 @@ final class Stream extends StreamSource
     }
     
     /**
-     * Collect all incoming elements from stream and when there are no more elements,
-     * start streaming them again in randomized order.
+     * Use this method only for reversing arrays or data with unique keys, as non-unique keys are not preserved.
+     * When you use it on a stream with non-unique keys, later elements will overwrite earlier ones that share
+     * the same key, which alters the order of elements in the stream!
+     * Method added for better utilization of memory for very large sets of well-known data.
+     */
+    public function reverseArray(): Stream
+    {
+        return $this->addOperation(Operations::reverseArray());
+    }
+    
+    /**
+     * Reverse the order of values in the stream while discarding the keys of the incoming elements.
+     * Re-emitted values are indexed by numbers in descending order (n...0) when $reindex is false (by default)
+     * or in ascending order (0...n) when $reindex is true.
+     * Method added for better utilization of memory for very large sets of well-known data.
+     */
+    public function reverseValues(bool $reindex = false): Stream
+    {
+        return $this->addOperation(Operations::reverseValues($reindex));
+    }
+    
+    /**
+     * @param IntProvider|\Traversable<int>|iterable<int>|callable|int $chunkSize cannot be less than 1
+     */
+    public function reverseChunks($chunkSize, bool $reindexChunks = false): Stream
+    {
+        return $this->addOperation(Operations::reverseChunks($chunkSize, $reindexChunks));
+    }
+
+    /**
+     * This method can operate in two modes:
+     * 1. When $chunkSize is null, it collects all incoming elements from the stream
+     *    and when there are no more elements, starts streaming them again in randomized order.
+     * 2. When $chunkSize is int, it collects only $chunkSize number of incoming elements
+     *    and then streams them in randomized order.
      *
      * @param int|null $chunkSize when > 1 it collects and shuffles chunks of data
      */
     public function shuffle(?int $chunkSize = null): Stream
     {
         return $this->addOperation(Operations::shuffle($chunkSize));
+    }
+    
+    /**
+     * Use this method only for shuffling arrays or data with unique keys, as non-unique keys are not preserved.
+     * When you use it on a stream with non-unique keys, later elements will overwrite earlier ones that share
+     * the same key, so the previous values are lost!
+     */
+    public function shuffleArray(): Stream
+    {
+        return $this->addOperation(Operations::shuffleArray());
+    }
+    
+    /**
+     * Shuffle values of data collected from the stream while discarding their keys.
+     * Re-emitted values are indexed by numbers in ascending order (0...n).
+     */
+    public function shuffleValues(): Stream
+    {
+        return $this->addOperation(Operations::shuffleValues());
     }
     
     /**
@@ -848,7 +965,7 @@ final class Stream extends StreamSource
      */
     public function reindexBy($field, bool $move = false): Stream
     {
-        $keyExtractor = Mappers::fieldValue($field);
+        $keyExtractor = Mappers::field($field);
         
         if ($move) {
             $fieldRemover = Mappers::remove($field);
@@ -943,7 +1060,7 @@ final class Stream extends StreamSource
     
     /**
      * @param string|int $field
-     * @param MapperReady|callable|iterable|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
      */
     public function append($field, $mapper): Stream
     {
@@ -952,7 +1069,7 @@ final class Stream extends StreamSource
     
     /**
      * @param string|int $field
-     * @param MapperReady|callable|iterable|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
      */
     public function complete($field, $mapper): Stream
     {
@@ -982,7 +1099,7 @@ final class Stream extends StreamSource
      */
     public function extractWhen($filter, ?int $mode = null): Stream
     {
-        return $this->map(new ConditionalExtract($filter, $mode));
+        return $this->map(Mappers::extractWhen($filter, $mode));
     }
     
     /**
@@ -1002,7 +1119,7 @@ final class Stream extends StreamSource
      */
     public function removeWhen($filter, ?int $mode = null): Stream
     {
-        return $this->map(new ConditionalExtract($filter, $mode, true));
+        return $this->map(Mappers::removeWhen($filter, $mode));
     }
     
     public function split(string $separator = ' '): Stream
@@ -1010,7 +1127,7 @@ final class Stream extends StreamSource
         return $this->map(Mappers::split($separator));
     }
     
-    public function concat(string $separtor = ' '): Stream
+    public function concat(string $separtor = ''): Stream
     {
         return $this->map(Mappers::concat($separtor));
     }
@@ -1020,13 +1137,27 @@ final class Stream extends StreamSource
         return $this->addOperation(Operations::tokenize($tokens));
     }
     
+    /**
+     * Split and/or join incoming strings into chunks of length $length.
+     *
+     * It is superfast and efficient but works only with bytes rather than chars,
+     * so multibyte encoded strings are not processed correctly by this method.
+     *
+     * @param IntProvider|\Traversable<int>|iterable<int>|callable|int $length
+     * @param bool $reindex don't set this to false unless you know what you're doing
+     */
+    public function chop($length, bool $reindex = true): Stream
+    {
+        return $this->addOperation(Operations::chop($length, $reindex));
+    }
+    
     public function flat(int $level = 0): Stream
     {
         return $this->addOperation(Operations::flat($level));
     }
     
     /**
-     * @param MapperReady|callable|iterable|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
      */
     public function flatMap($mapper, int $level = 0): Stream
     {
@@ -1131,7 +1262,7 @@ final class Stream extends StreamSource
     /**
      * It collects elements in array as long as they meet given condition.
      * With first element which does not meet condition, gathering values is aborted
-     * and array of collected elements is passed to next step. No other items in the stream will be read.
+     * and array of collected elements is passed to the next step. No other items in the stream will be read.
      *
      * @param FilterReady|callable|array<string|int, mixed>|scalar $filter
      */
@@ -1142,7 +1273,7 @@ final class Stream extends StreamSource
     
     /**
      * It collects elements in array until first element which does not meet given condition,
-     * in which case gathering of values is aborted and array of collected elements is passed to next step.
+     * in which case gathering of values is aborted and array of collected elements is passed to the next step.
      * No other items in the stream will be read.
      *
      * @param FilterReady|callable|array<string|int, mixed>|scalar $filter
@@ -1452,7 +1583,7 @@ final class Stream extends StreamSource
         return \json_encode($this->toArray($preserveKeys), Helper::jsonFlags($flags));
     }
     
-    public function toString(string $separator = ','): string
+    public function toString(string $separator = ''): string
     {
         return \implode($separator, $this->toArray());
     }

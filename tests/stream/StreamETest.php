@@ -16,7 +16,6 @@ use FiiSoft\Jackdaw\Filter\Filter;
 use FiiSoft\Jackdaw\Filter\Filters;
 use FiiSoft\Jackdaw\Handler\OnError;
 use FiiSoft\Jackdaw\Internal\Check;
-use FiiSoft\Jackdaw\Mapper\Exception\MapperExceptionFactory;
 use FiiSoft\Jackdaw\Mapper\Mappers;
 use FiiSoft\Jackdaw\Producer\Producer;
 use FiiSoft\Jackdaw\Producer\Producers;
@@ -246,12 +245,12 @@ final class StreamETest extends TestCase
         $this->performTest008(false);
     }
     
-    public function test_StoreIn_preserve_keys_with_onerror_handler(): void
+    public function test_StoreIn_preserve_keys_alternative(): void
     {
         $this->performTest008(true);
     }
     
-    private function performTest008(bool $onError): void
+    private function performTest008(bool $alternative): void
     {
         $letters = [];
         
@@ -259,7 +258,7 @@ final class StreamETest extends TestCase
             ->onlyStrings()
             ->storeIn($letters);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -423,14 +422,6 @@ final class StreamETest extends TestCase
         self::assertSame($expected, $result);
     }
     
-    public function test_Reverse_Reindex(): void
-    {
-        self::assertSame(
-            ['d', 'c', 'b', 'a'],
-            Stream::from(['a', 'b', 'c', 'd'])->reverse()->reindex()->toArrayAssoc()
-        );
-    }
-    
     public function test_FilterBy_can_handle_ArrayAccess_implementations(): void
     {
         $rowset = [
@@ -553,7 +544,7 @@ final class StreamETest extends TestCase
         $result = Stream::from(['a', 'b', 1, 'c', 2, 4])
             ->onlyStrings()
             ->countIn($count)
-            ->toString('');
+            ->toString();
         
         self::assertSame('abc', $result);
         self::assertSame(3, $count);
@@ -1904,13 +1895,6 @@ final class StreamETest extends TestCase
             ['ytrewq', 'poiu', 'lkjhgfdsa'],
             Stream::from(['qwerty', 'uiop', 'asdfghjkl'])->map(Mappers::reverse())->toArray()
         );
-    }
-    
-    public function test_map_reverse_throws_exception_on_invalid_value(): void
-    {
-        $this->expectExceptionObject(MapperExceptionFactory::unableToReverse(15));
-        
-        Stream::from(['aaaa', ['a', 'b', 'c'], 15])->map(Mappers::reverse())->run();
     }
     
     public function test_map_shuffle_array_values(): void

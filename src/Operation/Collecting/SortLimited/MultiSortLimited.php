@@ -7,20 +7,24 @@ use FiiSoft\Jackdaw\Exception\InvalidParamException;
 use FiiSoft\Jackdaw\Internal\Item;
 use FiiSoft\Jackdaw\Internal\Signal;
 use FiiSoft\Jackdaw\Operation\Collecting\SortLimited;
-use FiiSoft\Jackdaw\Producer\Internal\ReverseItemsIterator;
+use FiiSoft\Jackdaw\Operation\Internal\ItemIterator\ItemsIterator;
+use FiiSoft\Jackdaw\Operation\Internal\ItemIterator\IterationSpec;
 use FiiSoft\Jackdaw\Producer\Producer;
+use FiiSoft\Jackdaw\Stream;
 
-final class MultiSortLimited extends SortLimited
+final class MultiSortLimited extends SortLimited implements Producer
 {
-    private Item $top;
-
     /** @var \SplHeap<Item> */
     private \SplHeap $buffer;
 
+    private Item $top;
+    private ?IterationSpec $iterationSpec = null;
+    
     /** @var Item[] */
     private array $items = [];
     
     private int $limit, $count = 0;
+    private bool $reverseIteration = false;
 
     protected function __construct(int $limit, Sorting $sorting)
     {
@@ -121,6 +125,7 @@ final class MultiSortLimited extends SortLimited
 
         if ($limit !== $this->limit) {
             if ($limit < 2) {
+                $this->limit = 1;
                 return false;
             }
 
@@ -134,15 +139,74 @@ final class MultiSortLimited extends SortLimited
     {
         return $this->limit;
     }
+    
+    public function setIterationOffset(int $offset): void
+    {
+        $this->iterationSpec()->setSkip($offset);
+    }
+    
+    public function reverseIteration(): void
+    {
+        $this->reverseIteration = !$this->reverseIteration;
+    }
 
     protected function createProducer(): Producer
     {
-        $data = [];
-        foreach ($this->buffer as $item) {
-            $data[] = $item;
+        return $this;
+    }
+    
+    /**
+     * @inheritDoc
+     */
+    public function getIterator(): \Iterator
+    {
+        if ($this->reverseIteration) {
+            $limit = $this->iterationSpec()->skip();
+            if ($limit > 0) {
+                yield from $this->limitedIterator($limit);
+            } else {
+                yield from $this->simpleIterator();
+            }
+        } else {
+            yield from $this->customIterator();
         }
-
-        return new ReverseItemsIterator($data);
+    }
+    
+    private function limitedIterator(int $limit): \Iterator
+    {
+        $cnt = 0;
+        foreach ($this->buffer as $item) {
+            if (++$cnt === $limit) {
+                break;
+            }
+            yield $item->key => $item->value;
+        }
+    }
+    
+    private function simpleIterator(): \Iterator
+    {
+        foreach ($this->buffer as $item) {
+            yield $item->key => $item->value;
+        }
+    }
+    
+    private function customIterator(): \Iterator
+    {
+        $items = [];
+        foreach ($this->buffer as $item) {
+            $items[] = $item;
+        }
+        
+        yield from ItemsIterator::custom($items, $this->iterationSpec());
+    }
+    
+    private function iterationSpec(): IterationSpec
+    {
+        if ($this->iterationSpec === null) {
+            $this->iterationSpec = new IterationSpec(true);
+        }
+        
+        return $this->iterationSpec;
     }
 
     protected function isEmpty(): bool
@@ -166,5 +230,13 @@ final class MultiSortLimited extends SortLimited
                 //noop
             }
         }
+    }
+    
+    public function stream(): Stream
+    {
+        //this method is here only to satisfied Producer interface
+        //@codeCoverageIgnoreStart
+        return Stream::from($this);
+        //@codeCoverageIgnoreEnd
     }
 }

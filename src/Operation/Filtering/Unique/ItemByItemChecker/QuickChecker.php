@@ -15,7 +15,7 @@ abstract class QuickChecker implements UniquenessChecker
     /**
      * @inheritDoc
      */
-    public function check(Item $item): bool
+    final public function check(Item $item): bool
     {
         $last = $left = 0;
         $right = $this->count - 1;
@@ -50,11 +50,11 @@ abstract class QuickChecker implements UniquenessChecker
         return true;
     }
     
-    abstract protected function compare(Item $first, Item $second): int;
-    
-    public function destroy(): void
+    final public function destroy(): void
     {
         $this->unique = [];
         $this->count = 0;
     }
+    
+    abstract protected function compare(Item $first, Item $second): int;
 }

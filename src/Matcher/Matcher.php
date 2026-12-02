@@ -2,7 +2,7 @@
 
 namespace FiiSoft\Jackdaw\Matcher;
 
-interface Matcher
+interface Matcher extends MatcherReady
 {
     /**
      * @param mixed $value1

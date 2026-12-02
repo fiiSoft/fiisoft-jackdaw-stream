@@ -75,9 +75,9 @@ abstract class CircularItemBuffer implements ItemBuffer
         return $this->size;
     }
     
-    final public function createProducer(): Producer
+    final public function createProducer(bool $reverse = false): Producer
     {
-        return new CircularBufferIterator($this->buffer, $this->count(), $this->index);
+        return new CircularBufferIterator($this->buffer, $this->count(), $this->index, $reverse);
     }
     
     final public function clear(): void

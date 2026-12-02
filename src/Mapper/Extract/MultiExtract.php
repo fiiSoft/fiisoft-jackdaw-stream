@@ -5,6 +5,7 @@ namespace FiiSoft\Jackdaw\Mapper\Extract;
 use FiiSoft\Jackdaw\Exception\InvalidParamException;
 use FiiSoft\Jackdaw\Internal\Helper;
 use FiiSoft\Jackdaw\Mapper\Extract;
+use FiiSoft\Jackdaw\Mapper\Mapper;
 
 final class MultiExtract extends Extract
 {
@@ -42,7 +43,21 @@ final class MultiExtract extends Extract
         return $result;
     }
     
-    protected function buildValueMapper(iterable $stream): iterable
+    /**
+     * @return array<string|int, mixed>
+     */
+    public function mapKey($key, $value = null): array
+    {
+        $result = [];
+        
+        foreach ($this->fields as $field) {
+            $result[$field] = $key[$field] ?? $this->orElse;
+        }
+        
+        return $result;
+    }
+    
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $value) {
             $result = [];
@@ -53,5 +68,13 @@ final class MultiExtract extends Extract
             
             yield $key => $result;
         }
+    }
+    
+    public function equals(Mapper $other): bool
+    {
+        return $other === $this || $other instanceof $this
+            && $other->mapperMode === $this->mapperMode
+            && $other->fields === $this->fields
+            && $other->orElse === $this->orElse;
     }
 }

@@ -3,11 +3,12 @@
     "type": "library",
     "description": "A unique library to provide stream-like operations on iterable data.",
     "keywords": [
-        "streams", "iterators", "generators", "data processing", "functional programming", "pipes and filters", "etl"
+        "streams", "iterators", "generators", "data processing", "functional programming", "pipes and filters", "etl",
+        "handmade", "noai"
     ],
     "homepage": "https://github.com/fiiSoft/fiisoft-jackdaw-stream",
     "license": "MIT",
-    "version": "14.3.0",
+    "version": "15.0.0",
     "authors": [
         {
             "name": "fiiSoft",
@@ -16,7 +17,7 @@
         }
     ],
     "require": {
-        "php": ">=7.4.0 <8.6.0",
+        "php": ">=7.4.0 <8.7.0",
         "ext-json": "*",
         "ext-mbstring": "*"
     },
@@ -26,14 +27,7 @@
         "ramsey/uuid": "To use RandomUuid generator (backed by ramsey/uuid) as Producer for Stream",
         "symfony/uid": "To use RandomUuid generator (backed by symfony/uid) as Producer for Stream",
         "symfony/console": "To use Symfony console output as error logger",
-        "psr/log": "To use PsrLogger as error logger",
-        "aimeos/map": "To call certain scripts in examples directory",
-        "bertptrs/phpstreams": "To call certain scripts in examples directory",
-        "ebanx/stream": "To call certain scripts in examples directory",
-        "gowork/values": "To call certain scripts in examples directory",
-        "illuminate/collections": "To call certain scripts in examples directory",
-        "loophp/collection": "To call certain scripts in examples directory",
-        "sanmai/pipeline": "To call certain scripts in examples directory"
+        "psr/log": "To use PsrLogger as error logger"
     },
     "autoload": {
         "psr-4": {
@@ -62,7 +56,6 @@
         "phpstan/phpstan-deprecation-rules": ">=1.0.0",
         "phpstan/phpstan-phpunit": ">=1.0.0",
         "phpstan/extension-installer": ">=1.1.0",
-        "rector/rector": ">=0.18.3",
         "phpmd/phpmd": ">=2.0.0",
         "vimeo/psalm": ">=5.0.0",
         "infection/infection": ">=0.26.6"
@@ -71,7 +64,6 @@
         "check": [
             "vendor/bin/phpcs --ignore-annotations -s",
             "vendor/bin/phpstan analyse src/",
-            "vendor/bin/rector process src/ --dry-run",
             "vendor/bin/psalm",
             "vendor/bin/phpmd src html phpmd.xml.dist --reportfile var/phpmd.html --cache --cache-file var/phpmd.result-cache.php"
         ],

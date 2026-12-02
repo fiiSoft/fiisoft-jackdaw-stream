@@ -17,10 +17,39 @@ final class ToStringSimple extends ToString
         return (string) $value;
     }
     
-    protected function buildValueMapper(iterable $stream): iterable
+    /**
+     * @inheritDoc
+     */
+    public function mapKey($key, $value = null): string
+    {
+        return (string) $key;
+    }
+    
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $value) {
             yield $key => (string) $value;
+        }
+    }
+    
+    protected function buildValueToKeyMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $value) {
+            yield (string) $value => $value;
+        }
+    }
+    
+    protected function buildKeyToKeyMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $key => $value) {
+            yield (string) $key => $value;
+        }
+    }
+    
+    protected function buildKeyToValueMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $key => $_) {
+            yield $key => (string) $key;
         }
     }
 }

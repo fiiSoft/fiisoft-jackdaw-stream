@@ -2,7 +2,9 @@
 
 namespace FiiSoft\Jackdaw\Reducer;
 
-final class Smallest implements Reducer
+use FiiSoft\Jackdaw\Reducer\Internal\StatelessReducer;
+
+final class Smallest extends StatelessReducer
 {
     /** @var \Countable|array<string|int, mixed>|null */
     private $result = null;

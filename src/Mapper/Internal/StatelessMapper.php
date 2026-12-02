@@ -2,10 +2,15 @@
 
 namespace FiiSoft\Jackdaw\Mapper\Internal;
 
+use FiiSoft\Jackdaw\Mapper\Mapper;
+
 abstract class StatelessMapper extends BaseMapper
 {
-    final protected function isStateless(): bool
+    /**
+     * @inheritDoc
+     */
+    final public function equals(Mapper $other): bool
     {
-        return true;
+        return $other === $this || $other instanceof $this && $other->mapperMode === $this->mapperMode;
     }
 }

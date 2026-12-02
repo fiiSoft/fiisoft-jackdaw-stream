@@ -8,13 +8,16 @@ use FiiSoft\Jackdaw\Memo\Adapter\Sequence\Reader\KeyReader;
 use FiiSoft\Jackdaw\Memo\Adapter\Sequence\Reader\PairReader;
 use FiiSoft\Jackdaw\Memo\Adapter\Sequence\Reader\TupleReader;
 use FiiSoft\Jackdaw\Memo\Adapter\Sequence\Reader\ValueReader;
+use FiiSoft\Jackdaw\Memo\Inspector\Adapter\ExternalSequenceInspector;
 use FiiSoft\Jackdaw\Memo\MemoReader;
-use FiiSoft\Jackdaw\Memo\Sequence\Inspector\SequenceCallableInspector;
-use FiiSoft\Jackdaw\Memo\Sequence\Inspector\SequenceObjectInspector;
 use FiiSoft\Jackdaw\Memo\Sequence\Matcher\SequenceMatcherPredicate;
+use FiiSoft\Jackdaw\Memo\Sequence\Predicate\SequenceCallablePredicate;
+use FiiSoft\Jackdaw\Memo\Sequence\Predicate\SequenceExternalPredicate;
+use FiiSoft\Jackdaw\Memo\Sequence\Predicate\SequenceObjectPredicate;
 use FiiSoft\Jackdaw\Memo\SequenceInspector;
 use FiiSoft\Jackdaw\Memo\SequenceMemo;
 use FiiSoft\Jackdaw\Memo\SequencePredicate;
+use FiiSoft\Jackdaw\Published\SequenceInspectorApi;
 use FiiSoft\Jackdaw\Reducer\Reducer;
 use FiiSoft\Jackdaw\Stream;
 
@@ -32,6 +35,8 @@ abstract class BaseSequenceMemo implements SequenceMemo
     /** @var MemoReader[] */
     private array $pairReaders = [];
     
+    private int $index = -1;
+    
     /**
      * @inheritDoc
      */
@@ -46,11 +51,19 @@ abstract class BaseSequenceMemo implements SequenceMemo
     final public function inspect($inspector): SequencePredicate
     {
         if (\is_callable($inspector)) {
-            return new SequenceCallableInspector($this, $inspector);
+            return new SequenceCallablePredicate($this, $inspector);
         }
         
         if ($inspector instanceof SequenceInspector) {
-            return new SequenceObjectInspector($this, $inspector);
+            if ($inspector instanceof ExternalSequenceInspector) {
+                $inspector = $inspector->externalInspector();
+            } else {
+                return new SequenceObjectPredicate($this, $inspector);
+            }
+        }
+        
+        if ($inspector instanceof SequenceInspectorApi) {
+            return new SequenceExternalPredicate($this, $inspector);
         }
         
         throw InvalidParamException::describe('inspector', $inspector);
@@ -128,9 +141,37 @@ abstract class BaseSequenceMemo implements SequenceMemo
         return $this->pairReaders[$index];
     }
     
+    /**
+     * @inheritDoc
+     */
+    final public function append(iterable $elements): void
+    {
+        foreach ($elements as $key => $value) {
+            $this->write($value, $key);
+        }
+    }
+    
+    /**
+     * @inheritDoc
+     */
+    final public function add($value): void
+    {
+        $this->write($value, ++$this->index);
+    }
+    
+    final public function length(): int
+    {
+        return $this->count();
+    }
+    
     final public function stream(): Stream
     {
         return Stream::from($this);
+    }
+    
+    public function clear(): void
+    {
+        $this->index = -1;
     }
     
     /**

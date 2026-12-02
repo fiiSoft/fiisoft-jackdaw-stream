@@ -25,6 +25,13 @@ interface ResultApi extends ProducerReady, MapperReady, Destroyable, \Countable,
     public function get();
     
     /**
+     * Alias for get()
+     *
+     * @return mixed|null
+     */
+    public function value();
+    
+    /**
      * Register single transformer to perform final opertations on result (when result is available).
      *
      * @param TransformerReady|callable|null $transformer
@@ -58,7 +65,7 @@ interface ResultApi extends ProducerReady, MapperReady, Destroyable, \Countable,
      */
     public function stream(): Stream;
     
-    public function toString(string $separator = ','): string;
+    public function toString(string $separator = ''): string;
     
     public function toJson(?int $flags = null, bool $preserveKeys = false): string;
     

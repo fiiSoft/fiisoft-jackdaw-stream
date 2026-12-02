@@ -63,6 +63,14 @@ abstract class FinalOperation extends LastOperation implements Operation, Result
     /**
      * @inheritDoc
      */
+    final public function value()
+    {
+        return $this->result()->value();
+    }
+    
+    /**
+     * @inheritDoc
+     */
     final public function transform($transformer): LastOperation
     {
         $transformer = Transformers::getAdapter($transformer);
@@ -137,7 +145,7 @@ abstract class FinalOperation extends LastOperation implements Operation, Result
         return $this->result()->stream();
     }
     
-    final public function toString(string $separator = ','): string
+    final public function toString(string $separator = ''): string
     {
         return $this->result()->toString($separator);
     }

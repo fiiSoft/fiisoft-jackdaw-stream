@@ -2,6 +2,7 @@
 
 namespace FiiSoft\Jackdaw\Discriminator;
 
+use FiiSoft\Jackdaw\Discriminator\Adapter\ExternalDiscriminatorAdapter;
 use FiiSoft\Jackdaw\Discriminator\Adapter\FilterAdapter;
 use FiiSoft\Jackdaw\Discriminator\Adapter\MapperAdapter;
 use FiiSoft\Jackdaw\Discriminator\Adapter\MemoReaderAdapter;
@@ -10,6 +11,7 @@ use FiiSoft\Jackdaw\Filter\Filter;
 use FiiSoft\Jackdaw\Internal\Check;
 use FiiSoft\Jackdaw\Mapper\Mapper;
 use FiiSoft\Jackdaw\Memo\MemoReader;
+use FiiSoft\Jackdaw\Published\DiscriminatorApi;
 
 final class Discriminators
 {
@@ -40,6 +42,10 @@ final class Discriminators
     
         if ($discriminator instanceof MemoReader) {
             return new MemoReaderAdapter($discriminator);
+        }
+        
+        if ($discriminator instanceof DiscriminatorApi) {
+            return new ExternalDiscriminatorAdapter($discriminator);
         }
         
         throw InvalidParamException::describe('discriminator', $discriminator);

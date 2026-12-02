@@ -2,8 +2,8 @@
 
 namespace FiiSoft\Jackdaw\Producer;
 
-use FiiSoft\Jackdaw\Producer\Internal\EmptyProducer;
 use FiiSoft\Jackdaw\Producer\Tech\BaseProducer;
+use FiiSoft\Jackdaw\Producer\Tech\EmptyProducer;
 
 final class MultiProducer extends BaseProducer
 {

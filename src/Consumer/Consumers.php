@@ -2,6 +2,7 @@
 
 namespace FiiSoft\Jackdaw\Consumer;
 
+use FiiSoft\Jackdaw\Consumer\Adapter\ExternalConsumerAdapter;
 use FiiSoft\Jackdaw\Consumer\Adapter\MemoWriterAdapter;
 use FiiSoft\Jackdaw\Consumer\Adapter\ReducerAdapter;
 use FiiSoft\Jackdaw\Consumer\Reference\ChangeIntRef;
@@ -11,6 +12,7 @@ use FiiSoft\Jackdaw\Consumer\Reference\RefValueKey;
 use FiiSoft\Jackdaw\Exception\InvalidParamException;
 use FiiSoft\Jackdaw\Internal\Check;
 use FiiSoft\Jackdaw\Memo\MemoWriter;
+use FiiSoft\Jackdaw\Published\ConsumerApi;
 use FiiSoft\Jackdaw\Reducer\Reducer;
 use FiiSoft\Jackdaw\ValueRef\IntProvider;
 
@@ -39,6 +41,10 @@ final class Consumers
         
         if ($consumer instanceof MemoWriter) {
             return new MemoWriterAdapter($consumer);
+        }
+        
+        if ($consumer instanceof ConsumerApi) {
+            return new ExternalConsumerAdapter($consumer);
         }
         
         throw InvalidParamException::describe('consumer', $consumer);

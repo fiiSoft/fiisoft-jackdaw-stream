@@ -6,7 +6,9 @@ use FiiSoft\Jackdaw\Exception\InvalidParamException;
 use FiiSoft\Jackdaw\Filter\Filter;
 use FiiSoft\Jackdaw\Mapper\Mapper;
 use FiiSoft\Jackdaw\Memo\SequenceMemo;
+use FiiSoft\Jackdaw\Published\TransformerApi;
 use FiiSoft\Jackdaw\Reducer\Reducer;
+use FiiSoft\Jackdaw\Transformer\Adapter\ExternalTransformerAdapter;
 use FiiSoft\Jackdaw\Transformer\Adapter\FilterAdapter;
 use FiiSoft\Jackdaw\Transformer\Adapter\MapperAdapter;
 use FiiSoft\Jackdaw\Transformer\Adapter\PhpSortingFunctionAdapter;
@@ -48,6 +50,10 @@ final class Transformers
         
         if ($transformer instanceof SequenceMemo) {
             return new SequenceMemoAdapter($transformer);
+        }
+        
+        if ($transformer instanceof TransformerApi) {
+            return new ExternalTransformerAdapter($transformer);
         }
         
         if (\is_callable($transformer)) {

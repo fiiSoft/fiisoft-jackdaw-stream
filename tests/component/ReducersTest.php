@@ -8,6 +8,7 @@ use FiiSoft\Jackdaw\Filter\Filters;
 use FiiSoft\Jackdaw\Reducer\Exception\ReducerExceptionFactory;
 use FiiSoft\Jackdaw\Reducer\Max;
 use FiiSoft\Jackdaw\Reducer\Min;
+use FiiSoft\Jackdaw\Reducer\Reducer;
 use FiiSoft\Jackdaw\Reducer\Reducers;
 use PHPUnit\Framework\TestCase;
 
@@ -355,5 +356,98 @@ final class ReducersTest extends TestCase
             'sum' => 0.7,
             'avg' => 0.35,
         ], $reducer->result());
+    }
+    
+    public function test_reducer_multi_equals(): void
+    {
+        $reducer1 = Reducers::getAdapter([
+            'min' => Reducers::min(),
+            'max' => Reducers::max()
+        ]);
+        
+        $reducer2 = Reducers::getAdapter([
+            'min' => Reducers::min(),
+            'max' => Reducers::max()
+        ]);
+        
+        $reducer3 = Reducers::getAdapter([
+            'min' => Reducers::min(),
+            'max' => Reducers::max(),
+            'avg' => Reducers::average(),
+        ]);
+        
+        $this->examineReducerEquals($reducer1, $reducer2, $reducer3);
+        
+        $reducer4 = Reducers::getAdapter([
+            'min' => Reducers::min(),
+            'max' => Reducers::max(),
+            'avg' => Reducers::average(2),
+        ]);
+        
+        self::assertFalse($reducer3->equals($reducer4));
+    }
+    
+    public function test_reducer_generic_equals(): void
+    {
+        $callable = static fn(int $a, int $x): int => $a + $x;
+        
+        $reducer1 = Reducers::getAdapter($callable);
+        $reducer2 = Reducers::getAdapter($callable);
+        $reducer3 = Reducers::getAdapter(static fn(int $a, int $x): int => $a + $x);
+        
+        $this->examineReducerEquals($reducer1, $reducer2, $reducer3);
+    }
+    
+    public function test_reducer_countUnique_equals_1(): void
+    {
+        $reducer1 = Reducers::countUnique();
+        $reducer2 = Reducers::countUnique();
+        $reducer3 = Reducers::countUnique(Discriminators::evenOdd());
+        
+        $this->examineReducerEquals($reducer1, $reducer2, $reducer3);
+    }
+    
+    public function test_reducer_countUnique_equals_2(): void
+    {
+        $reducer1 = Reducers::countUnique(Discriminators::yesNo(Discriminators::byValue()));
+        $reducer2 = Reducers::countUnique(Discriminators::yesNo(Discriminators::byValue()));
+        $reducer3 = Reducers::countUnique(Discriminators::yesNo(Discriminators::byKey()));
+        $reducer4 = Reducers::countUnique(Discriminators::yesNo(Discriminators::byValue(), 'y', 'n'));
+        
+        $this->examineReducerEquals($reducer1, $reducer2, $reducer3, $reducer4);
+    }
+    
+    public function test_reducer_concat_equals(): void
+    {
+        $reducer1 = Reducers::concat();
+        $reducer2 = Reducers::concat();
+        $reducer3 = Reducers::concat('|');
+        
+        $this->examineReducerEquals($reducer1, $reducer2, $reducer3);
+    }
+    
+    public function test_reducer_basicStats_equals(): void
+    {
+        $reducer1 = Reducers::basicStats();
+        $reducer2 = Reducers::basicStats();
+        $reducer3 = Reducers::basicStats(2);
+        
+        $this->examineReducerEquals($reducer1, $reducer2, $reducer3);
+    }
+    
+    private function examineReducerEquals(
+        Reducer $reducer1, Reducer $reducer2, //equal reducers
+        Reducer $reducer3, ?Reducer $reducer4 = null //different reducers
+    ): void
+    {
+        self::assertTrue($reducer1->equals($reducer1));
+        self::assertTrue($reducer1->equals($reducer2));
+        
+        self::assertFalse($reducer1->equals($reducer3));
+        self::assertFalse($reducer1->equals(Reducers::getAdapter(static fn($a, $v) => $a * $v)));
+        
+        if ($reducer4 !== null) {
+            self::assertFalse($reducer1->equals($reducer4));
+        }
     }
 }

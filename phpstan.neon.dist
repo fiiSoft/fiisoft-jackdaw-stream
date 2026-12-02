@@ -46,8 +46,8 @@ parameters:
             message: '#Call to function method_exists\(\) with .+#'
             path: 'src/Producer/Generator/Uuid/Symfony/SymfonyUuidGenerator.php'
         -
-            message: '#Offset 0 on array.+ on left side of \?\? always exists and is not nullable.#'
+            message: '#Unreachable statement - code above always terminates.#'
             path: 'src/Stream.php'
         -
-            message: '#Unreachable statement - code above always terminates.#'
+            message: '#Dead catch.+#'
             path: 'src/Stream.php'

@@ -61,6 +61,14 @@ final class Result implements ResultApi, DispatchReady
     /**
      * @inheritDoc
      */
+    public function value()
+    {
+        return $this->get();
+    }
+    
+    /**
+     * @inheritDoc
+     */
     public function transform($transformer): self
     {
         $this->transformer = Transformers::getAdapter($transformer);
@@ -91,7 +99,7 @@ final class Result implements ResultApi, DispatchReady
     /**
      * @inheritDoc
      */
-    public function toString(string $separator = ','): string
+    public function toString(string $separator = ''): string
     {
         return $this->do()->toString($separator);
     }

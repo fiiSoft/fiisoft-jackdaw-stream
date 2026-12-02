@@ -33,4 +33,9 @@ final class Concat implements Reducer
     {
         $this->pieces = [];
     }
+    
+    public function equals(Reducer $other): bool
+    {
+        return $other === $this || $other instanceof $this && $other->separator === $this->separator;
+    }
 }

@@ -5,23 +5,26 @@ namespace FiiSoft\Jackdaw\Internal;
 use FiiSoft\Jackdaw\Internal\Exception\PipeExceptionFactory;
 use FiiSoft\Jackdaw\Internal\Pipe\CanAppendResult;
 use FiiSoft\Jackdaw\Internal\Pipe\ChainOperationResult;
+use FiiSoft\Jackdaw\Mapper\Internal\Descriptor\CanReplaceSimpleCopy;
 use FiiSoft\Jackdaw\Mapper\Key;
-use FiiSoft\Jackdaw\Mapper\Mappers;
 use FiiSoft\Jackdaw\Mapper\Tokenize as TokenizeMapper;
 use FiiSoft\Jackdaw\Mapper\Value;
-use FiiSoft\Jackdaw\Operation\Collecting\{Cache, Categorize, Fork, ForkMatch, Gather, Reverse, Segregate, ShuffleAll,
-    Sort, SortLimited, Tail};
+use FiiSoft\Jackdaw\Operation\Collecting\{Cache, Categorize, Gather, Reverse\Reverse, Reverse\ReverseFull,
+    Reverse\ReverseValues, Segregate, Shuffle\ShuffleAll, Sort, SortLimited, Tail};
 use FiiSoft\Jackdaw\Operation\Filtering\{EveryNth, FilterByMany, FilterMany, FilterOp, Omit, OmitReps, Skip, SkipNth,
     StackableFilter, StackableFilterBy, Unique};
-use FiiSoft\Jackdaw\Operation\Internal\{Detachable, Limitable, Operations as OP, Pipe\Initial, PossiblyInversible,
-    Reindexable, SingularOperation};
+use FiiSoft\Jackdaw\Operation\Internal\{Descriptor\AffectsKey, Descriptor\ChangesTheOrder, Descriptor\CollectsItems,
+    Descriptor\DoesntChangeItems, Descriptor\IsFilterBy, Descriptor\IsRegularFilter, Descriptor\KeepsQuantity,
+    Descriptor\ResetsKeys, Detachable, Limitable, Operations as OP, Pipe\Initial, PossiblyInversible, Reindexable,
+    SingularOperation};
 use FiiSoft\Jackdaw\Operation\LastOperation;
-use FiiSoft\Jackdaw\Operation\Mapping\{AccumulateSeparate, Aggregate, Chunk, ChunkBy, Classify, ConditionalMap, Flat,
-    Flip, Map, MapBy, MapFieldWhen, MapKey, MapKeyValue, MapMany, MapWhen, Reindex, Scan, Tokenize, Tuple, UnpackTuple,
-    Window};
+use FiiSoft\Jackdaw\Operation\Mapping\{Chunk, ChunkBy, Classify, ConditionalMap, CopyTo\CopyKeyToValue,
+    CopyTo\CopyValueToKey, Flat, Flip, Map, MapBy, MapFieldWhen, MapKeyValue, MapWhen, Reindex, Scan, SimpleCopyTo,
+    Tuple, UnpackTuple, Window};
 use FiiSoft\Jackdaw\Operation\Operation;
 use FiiSoft\Jackdaw\Operation\Sending\{Feed, FeedMany, SendTo, SendToMany};
-use FiiSoft\Jackdaw\Operation\Special\{CountableRead, Limit, ReadMany, ReadNext, ReadWhileUntil, Shuffle, SwapHead};
+use FiiSoft\Jackdaw\Operation\Special\{CountableRead, Limit, ReadMany, ReadNext, ReadWhileUntil, Shuffle\Shuffle,
+    SwapHead};
 use FiiSoft\Jackdaw\Operation\Terminating\{Collect, CollectKeys, Count, Find, First, Has, HasEvery, HasOnly, IsEmpty,
     Last};
 use FiiSoft\Jackdaw\Stream;
@@ -226,10 +229,10 @@ final class Pipe implements StreamBuilder, Destroyable
                 return $this->cannotAppend();
             }
             if ($this->last instanceof StackableFilter) {
-                $this->replaceLastOperation(new FilterMany($this->last, $next));
+                $this->removeLastNodeAndAppend(new FilterMany($this->last, $next));
                 return $this->cannotAppend();
             }
-            if ($this->keepsItemsUnchanged($this->last)) {
+            if ($this->last instanceof DoesntChangeItems) {
                 $node = $this->findPlaceForFilterMany($this->last);
                 if ($node instanceof FilterMany) {
                     $node->add($next);
@@ -241,27 +244,44 @@ final class Pipe implements StreamBuilder, Destroyable
                 return $this->cannotAppend();
             }
         } elseif ($next instanceof Map) {
-            if ($next->mapper() instanceof Value) {
-                return $this->cannotAppend();
-            }
-            if ($this->last instanceof MapKey) {
-                return $this->canAppendChooseResult(
-                    !($this->last->mapper() instanceof Value && $next->mapper() instanceof Key)
-                );
-            }
-            if ($this->last instanceof Flip && $next->mapper() instanceof Key) {
-                $this->removeLastNode();
-                $this->insertOperations(OP::mapKey(Mappers::value()));
-                return $this->cannotAppend();
-            }
-            if ($this->last instanceof MapMany) {
-                $this->last->add($next);
-                return $this->cannotAppend();
-            }
-            if ($this->last instanceof Map) {
-                if (!$this->last->mergeWith($next)) {
-                    $this->replaceLastOperation(new MapMany($this->last, $next));
+            if ($next instanceof Map\MapToValue) {
+                if ($next->mapper() instanceof Value) {
+                    return $this->cannotAppend();
                 }
+                if ($next->mapper() instanceof Key) {
+                    if ($this->last instanceof Flip) {
+                        $this->replaceLastNodeWith(OP::copyValueToKey());
+                    } else {
+                        $this->addOperations(OP::copyKeyToValue());
+                    }
+                    return $this->cannotAppend();
+                }
+                if ($next instanceof Map\MapKeyToValue
+                    && $this->last instanceof CopyKeyToValue
+                    && $next->mapper() instanceof CanReplaceSimpleCopy
+                ) {
+                    $this->removeLastNode();
+                }
+            } else { // MapToKey
+                if ($next->mapper() instanceof Key) {
+                    return $this->cannotAppend();
+                }
+                if ($next->mapper() instanceof Value) {
+                    if ($this->last instanceof Flip) {
+                        $this->replaceLastNodeWith(OP::copyKeyToValue());
+                    } else {
+                        $this->addOperations(OP::copyValueToKey());
+                    }
+                    return $this->cannotAppend();
+                }
+                if ($next instanceof Map\MapValueToKey
+                    && $this->last instanceof CopyValueToKey
+                    && $next->mapper() instanceof CanReplaceSimpleCopy
+                ) {
+                    $this->removeLastNode();
+                }
+            }
+            if ($this->last instanceof Map && $this->last->mergeWith($next)) {
                 return $this->cannotAppend();
             }
         } elseif ($next instanceof StackableFilterBy) {
@@ -270,10 +290,10 @@ final class Pipe implements StreamBuilder, Destroyable
                 return $this->cannotAppend();
             }
             if ($this->last instanceof StackableFilterBy) {
-                $this->replaceLastOperation(new FilterByMany($this->last, $next));
+                $this->replaceLastNodeWith(new FilterByMany($this->last, $next));
                 return $this->cannotAppend();
             }
-            if ($this->keepsItemsUnchanged($this->last)) {
+            if ($this->last instanceof DoesntChangeItems) {
                 $node = $this->findPlaceForFilterByMany($this->last);
                 if ($node instanceof FilterByMany) {
                     $node->add($next);
@@ -282,47 +302,51 @@ final class Pipe implements StreamBuilder, Destroyable
                 }
                 return $this->cannotAppend();
             }
-        } elseif ($next instanceof MapKey) {
-            if ($next->mapper() instanceof Key) {
-                return $this->cannotAppend();
-            }
-            if ($this->last instanceof Flip && $next->mapper() instanceof Value) {
-                $this->removeLastNode();
-                $this->insertOperations(OP::map(Mappers::key()));
-                return $this->cannotAppend();
-            }
-            if ($this->last instanceof Map) {
-                return $this->canAppendChooseResult(
-                    !($this->last->mapper() instanceof Key && $next->mapper() instanceof Value)
-                );
-            }
-            if ($this->last instanceof MapKey) {
-                return $this->canAppendChooseResult(!$this->last->mergeWith($next));
-            }
         } elseif ($next instanceof Limit) {
-            if ($this->last instanceof Limitable) {
-                if ($this->last->applyLimit($next->limit())) {
-                    return $this->cannotAppend();
-                }
-                $this->replaceLastOperation($this->last->createWithLimit($next->limit()));
-                return $this->yesCanAppend();
+            if ($this->last instanceof Limitable && $this->last->applyLimit($next->limit())) {
+                return $this->cannotAppend();
             }
             if ($this->last instanceof Sort) {
-                $this->replaceLastOperation($this->last->createSortLimited($next->limit()));
-                return $this->cannotAppend();
+                if ($next->limit() === 0) {
+                    $this->removeLastNode();
+                } else {
+                    $this->removeLastNodeAndAppend($this->last->createSortLimited($next->limit()));
+                    return $this->cannotAppend();
+                }
             }
             if ($this->last instanceof Reverse) {
-                $this->removeLastNode();
-                $this->insertOperations(OP::tail($next->limit()), OP::reverse());
+                if ($this->last->isReindexed()) {
+                    $this->replaceLastNodeWith(OP::tail($next->limit()), OP::reverseValues(true));
+                } else {
+                    $this->replaceLastNodeWith(OP::tail($next->limit()), $this->last);
+                }
+                return $this->cannotAppend();
+            }
+            if ($this->last instanceof Skip\ConstantSkip && $this->last->getPrev() instanceof Sort) {
+                $offset = $this->last->getOffset();
+                $this->replaceLastNodeWith(OP::limit($next->limit() + $offset), OP::skip($offset));
                 return $this->cannotAppend();
             }
         } elseif ($next instanceof Skip) {
-            if ($this->last instanceof Skip) {
-                $this->replaceLastOperation($this->last->mergeWith($next));
+            if ($next instanceof Skip\ConstantSkip && $next->getOffset() === 0) {
                 return $this->cannotAppend();
             }
-        } elseif ($next instanceof Reverse) {
-            if ($this->last instanceof Reverse) {
+            if ($this->last instanceof Skip) {
+                $this->replaceLastNodeWith($this->last->mergeWith($next));
+                return $this->cannotAppend();
+            }
+            if ($next instanceof Skip\ConstantSkip && $this->last instanceof Limitable) {
+                if ($this->last->limit() <= $next->getOffset()) {
+                    $this->replaceLastNodeWith(OP::limit(0));
+                    return $this->cannotAppend();
+                }
+                if ($this->last instanceof SortLimited\MultiSortLimited) {
+                    $this->last->setIterationOffset($next->getOffset());
+                    return $this->cannotAppend();
+                }
+            }
+        } elseif ($next instanceof ReverseFull) {
+            if ($this->last instanceof ReverseFull) {
                 $this->removeLastNode();
                 return $this->cannotAppend();
             }
@@ -336,47 +360,65 @@ final class Pipe implements StreamBuilder, Destroyable
                 $this->last->reverseOrder();
                 return $this->cannotAppend();
             }
+            if ($this->last instanceof Reindex) {
+                if ($this->last->isDefaultReindex()) {
+                    $this->replaceLastNodeWith(OP::reverseValues(false));
+                } else {
+                    $this->addOperations(OP::reverseArray());
+                }
+                return $this->cannotAppend();
+            }
+            if ($this->last instanceof Tail) {
+                $this->last->reverseIteration();
+                return $this->cannotAppend();
+            }
+            if ($this->last instanceof SortLimited\MultiSortLimited) {
+                $this->last->reverseIteration();
+                return $this->cannotAppend();
+            }
         } elseif ($next instanceof Reindex) {
             if ($this->last instanceof Reindex) {
                 $this->last->mergeWith($next);
                 return $this->cannotAppend();
             }
-            if ($this->last instanceof MapKey) {
-                $this->removeLastNode();
-            } elseif ($next->isDefaultReindex()) {
-                if ($this->last instanceof Gather
-                    || $this->last instanceof AccumulateSeparate
-                    || $this->last instanceof Aggregate
-                    || $this->last instanceof Chunk
-                    || $this->last instanceof Segregate
-                    || $this->last instanceof Tokenize
-                    || $this->last instanceof Tuple
-                ) {
+            if ($this->last instanceof Reverse) {
+                $reverseValues = $this->last instanceof ReverseValues ? $this->last : OP::reverseValues(false);
+                if ($this->last->getPrev() instanceof Reindex) {
+                    $this->removeLastNode();
+                }
+                $this->removeLastNodeAndAppend($reverseValues);
+                if ($next->isDefaultReindex()) {
+                    $reverseValues->reindexKeys();
                     return $this->cannotAppend();
                 }
+            }
+            if ($this->last instanceof ShuffleAll && $next->isDefaultReindex()) {
+                $this->replaceLastNodeWith(OP::shuffleValues());
+                return $this->cannotAppend();
+            }
+            if ($this->last instanceof AffectsKey) {
+                $this->removeLastNode();
+            } elseif ($this->last instanceof ResetsKeys && $next->isDefaultReindex()) {
+                return $this->cannotAppend();
             }
         } elseif ($next instanceof Flip) {
             if ($this->last instanceof Flip) {
                 $this->removeLastNode();
                 return $this->cannotAppend();
             }
-            if ($this->last instanceof Map && $this->last->mapper() instanceof Key) {
-                $this->removeLastNode();
-                $this->insertOperations(OP::map(Mappers::key()));
-                return $this->cannotAppend();
-            }
-            if ($this->last instanceof MapKey && $this->last->mapper() instanceof Value) {
-                $this->removeLastNode();
-                $this->chainOperation(OP::mapKey(Mappers::value()));
+            if ($this->last instanceof SimpleCopyTo) {
                 return $this->cannotAppend();
             }
         } elseif ($next instanceof Shuffle) {
             if ($this->last instanceof Shuffle) {
-                $this->replaceLastOperation($this->last->mergedWith($next));
+                $replacement = $this->last->mergeWith($next);
+                if ($replacement !== null) {
+                    $this->replaceLastNodeWith($replacement);
+                }
                 return $this->cannotAppend();
             }
             if ($next instanceof ShuffleAll) {
-                if ($this->last instanceof Reverse || $this->last instanceof Sort) {
+                if ($this->last instanceof ReverseFull || $this->last instanceof Sort) {
                     $this->removeLastNode();
                 }
             }
@@ -390,18 +432,17 @@ final class Pipe implements StreamBuilder, Destroyable
             }
             if ($this->last instanceof Sort) {
                 $this->last->reverseOrder();
-                $this->insertOperations(OP::limit($next->length()), OP::reverse());
+                $this->addOperations(OP::limit($next->length()), OP::reverse());
                 return $this->cannotAppend();
             }
             if ($this->last instanceof Limitable) {
                 if ($this->last->limit() > $next->length()) {
-                    $this->insertOperations(OP::skip($this->last->limit() - $next->length()));
+                    $this->addOperations(OP::skip($this->last->limit() - $next->length()));
                 }
                 return $this->cannotAppend();
             }
-            if ($this->last instanceof Reverse) {
-                $this->removeLastNode();
-                $this->insertOperations(OP::limit($next->length()), OP::reverse());
+            if ($this->last instanceof ReverseFull) {
+                $this->replaceLastNodeWith(OP::limit($next->length()), OP::reverse());
                 return $this->cannotAppend();
             }
         } elseif ($next instanceof Flat) {
@@ -412,8 +453,7 @@ final class Pipe implements StreamBuilder, Destroyable
             if ($this->last instanceof Map) {
                 $mapper = $this->last->mapper();
                 if ($mapper instanceof TokenizeMapper) {
-                    $this->removeLastNode();
-                    $this->insertOperations(OP::tokenize($mapper->tokens()));
+                    $this->replaceLastNodeWith(OP::tokenize($mapper->tokens()));
                     return $this->cannotAppend();
                 }
             }
@@ -421,7 +461,7 @@ final class Pipe implements StreamBuilder, Destroyable
                 $reindex = $this->last->isReindexed();
                 $this->removeLastNode();
                 if ($reindex) {
-                    $this->insertOperations(OP::reindex());
+                    $this->addOperations(OP::reindex());
                 }
                 if ($next->isLevel(1)) {
                     return $this->cannotAppend();
@@ -436,7 +476,7 @@ final class Pipe implements StreamBuilder, Destroyable
             }
         } elseif ($next instanceof SendTo) {
             if ($this->last instanceof SendTo) {
-                $this->replaceLastOperation($this->last->createSendToMany($next));
+                $this->replaceLastNodeWith($this->last->createSendToMany($next));
                 return $this->cannotAppend();
             }
             if ($this->last instanceof SendToMany) {
@@ -453,7 +493,7 @@ final class Pipe implements StreamBuilder, Destroyable
                 $this->removeLastNode();
             }
         } elseif ($next instanceof Sort || $next instanceof SortLimited) {
-            if ($this->changesTheOrder($this->last)) {
+            if ($this->last instanceof ChangesTheOrder) {
                 $this->removeLastNode();
             }
         } elseif ($next instanceof Gather) {
@@ -461,7 +501,7 @@ final class Pipe implements StreamBuilder, Destroyable
                 if ($next->isReindexed()) {
                     $this->removeLastNode();
                 } elseif ($this->last->isDefaultReindex()) {
-                    $this->replaceLastOperation($next->reindexed());
+                    $this->replaceLastNodeWith($next->reindexed());
                     return $this->cannotAppend();
                 }
             }
@@ -471,73 +511,46 @@ final class Pipe implements StreamBuilder, Destroyable
                 return $this->cannotAppend();
             }
             if ($this->last instanceof Feed) {
-                $this->replaceLastOperation($this->last->createFeedMany($next));
+                $this->replaceLastNodeWith($this->last->createFeedMany($next));
                 return $this->cannotAppend();
             }
         } elseif ($next instanceof ConditionalMap) {
             if ($next->shouldBeNonConditional()) {
-                $this->insertOperations(OP::map($next->getMaper()));
+                $this->addOperations(OP::map($next->getMaper()));
                 return $this->cannotAppend();
             }
             return $this->canAppendChooseResult(!$next->isBarren());
         } elseif ($next instanceof First) {
             if ($this->last instanceof Sort) {
-                $this->insertOperations(OP::limit(1));
+                $this->addOperations(OP::limit(1));
             } elseif ($this->last instanceof Limit) {
                 $this->removeLastNode();
             } elseif ($this->last instanceof Limitable) {
                 if (!$this->last->applyLimit(1)) {
-                    $this->replaceLastOperation($this->last->createWithLimit(1));
+                    $this->replaceLastNodeWith($this->last->createWithLimit(1));
                 }
-            } elseif ($this->last instanceof Reverse) {
-                $this->removeLastNode();
-                $this->insertLastOperation(OP::last($this->stream));
+            } elseif ($this->last instanceof ReverseFull) {
+                $this->replaceLastNodeWithTerminatingOperation(OP::last($this->stream));
                 return $this->cannotAppend();
             } elseif ($this->last instanceof FilterOp || $this->last instanceof Omit) {
-                $this->replaceTerminatingOperation($this->last->createFind($this->stream));
+                $this->replaceLastNodeWithReplacement($this->last->createFind($this->stream));
                 return $this->cannotAppend();
             }
         } elseif ($next instanceof Last) {
             if ($this->last instanceof Sort) {
                 $this->last->reverseOrder();
-                $this->insertLastOperation(OP::first($this->stream));
+                $this->addTerminatingOperation(OP::first($this->stream));
                 return $this->cannotAppend();
             }
-            if ($this->last instanceof Reverse) {
-                $this->removeLastNode();
-                $this->insertLastOperation(OP::first($this->stream));
+            if ($this->last instanceof ReverseFull) {
+                $this->replaceLastNodeWithTerminatingOperation(OP::first($this->stream));
                 return $this->cannotAppend();
             }
             if ($this->last instanceof Tail) {
                 $this->removeLastNode();
             }
         } elseif ($next instanceof IsEmpty) {
-            if ($this->last instanceof Sort
-                || $this->last instanceof SortLimited
-                || $this->last instanceof Unique
-                || $this->last instanceof Tuple
-                || $this->last instanceof Tail
-                || $this->last instanceof Shuffle
-                || $this->last instanceof Scan
-                || $this->last instanceof Reverse
-                || $this->last instanceof Reindex
-                || $this->last instanceof Map
-                || $this->last instanceof MapFieldWhen
-                || $this->last instanceof MapKey
-                || $this->last instanceof MapKeyValue
-                || $this->last instanceof MapMany
-                || $this->last instanceof MapWhen
-                || $this->last instanceof MapBy
-                || $this->last instanceof Gather
-                || $this->last instanceof Flip
-                || $this->last instanceof Flat
-                || $this->last instanceof ChunkBy
-                || $this->last instanceof Chunk
-                || $this->last instanceof Classify
-                || $this->last instanceof Categorize
-                || $this->last instanceof Segregate
-                || $this->last instanceof OmitReps
-            ) {
+            if ($this->lastOperationDoesNotFilterItems()) {
                 $this->removeLastNode();
                 return $this->canAppend($next);
             }
@@ -546,27 +559,27 @@ final class Pipe implements StreamBuilder, Destroyable
             || $next instanceof HasOnly
             || $next instanceof HasEvery
         ) {
-            if ($this->changesTheOrder($this->last)) {
+            if ($this->last instanceof ChangesTheOrder) {
                 $this->removeLastNode();
                 return $this->canAppend($next);
             }
         } elseif ($next instanceof Count) {
-            if ($this->keepsQuantity($this->last)) {
+            if ($this->last instanceof KeepsQuantity) {
                 $this->removeLastNode();
                 return $this->canAppend($next);
             }
         } elseif ($next instanceof Collect) {
             if ($this->last instanceof Reindex && $this->last->isDefaultReindex()) {
-                $this->replaceTerminatingOperation($next->reindexed());
+                $this->replaceLastNodeWithReplacement($next->reindexed());
                 return $this->cannotAppend();
             }
             if ($this->last instanceof Flip && $next->isReindexed()) {
-                $this->replaceTerminatingOperation(OP::collectKeys($this->stream));
+                $this->replaceLastNodeWithReplacement(OP::collectKeys($this->stream));
                 return $this->cannotAppend();
             }
         } elseif ($next instanceof CollectKeys) {
             if ($this->last instanceof Flip) {
-                $this->replaceTerminatingOperation(OP::collect($this->stream, true));
+                $this->replaceLastNodeWithReplacement(OP::collect($this->stream, true));
                 return $this->cannotAppend();
             }
         } elseif ($next instanceof UnpackTuple) {
@@ -574,7 +587,7 @@ final class Pipe implements StreamBuilder, Destroyable
                 $this->removeLastNode();
                 return $this->cannotAppend();
             }
-            if ($this->last instanceof Reindex || $this->last instanceof MapKey) {
+            if ($this->last instanceof Reindex || $this->last instanceof Map\MapValueToKey) {
                 $this->removeLastNode();
             }
         } elseif ($next instanceof Tuple) {
@@ -589,7 +602,7 @@ final class Pipe implements StreamBuilder, Destroyable
                 return $this->cannotAppend();
             }
         } elseif ($next instanceof Window && $next->isLikeChunk()) {
-            $this->insertOperations(OP::chunk($next->size(), $next->reindex()));
+            $this->addOperations(OP::chunk($next->size(), $next->reindex()));
             return $this->cannotAppend();
         } elseif ($next instanceof EveryNth) {
             if ($next->num() === 1) {
@@ -602,10 +615,9 @@ final class Pipe implements StreamBuilder, Destroyable
         } elseif ($next instanceof SkipNth) {
             if ($next->num() === 2) {
                 if ($this->last instanceof SkipNth && $this->last->num() === 3) {
-                    $this->removeLastNode();
-                    $this->insertOperations(OP::everyNth(3));
+                    $this->replaceLastNodeWith(OP::everyNth(3));
                 } else {
-                    $this->insertOperations(OP::everyNth(2));
+                    $this->addOperations(OP::everyNth(2));
                 }
                 return $this->cannotAppend();
             }
@@ -619,9 +631,9 @@ final class Pipe implements StreamBuilder, Destroyable
                     return $this->cannotAppend();
                 }
             } elseif ($next instanceof ReadMany && $next->howManyIsConstantOne()) {
-                $this->insertOperations(OP::readNext());
+                $this->addOperations(OP::readNext());
                 if ($next->reindexKeys()) {
-                    $this->insertOperations(OP::mapKey(0));
+                    $this->addOperations(OP::mapKey(0));
                 }
                 return $this->cannotAppend();
             }
@@ -629,8 +641,20 @@ final class Pipe implements StreamBuilder, Destroyable
             if ($this->last instanceof Cache) {
                 return $this->cannotAppend();
             }
-            if ($this->isCollectingOperation($this->last)) {
-                $this->appendReplacement($next->forceCollectingData());
+            if ($this->last instanceof CollectsItems) {
+                $this->appendReplacement($next->eagerCache());
+                return $this->cannotAppend();
+            }
+        } elseif ($next instanceof SimpleCopyTo) {
+            if ($this->last instanceof SimpleCopyTo) {
+                return $this->cannotAppend();
+            }
+            if ($this->last instanceof Flip) {
+                if ($next instanceof CopyKeyToValue) {
+                    $this->replaceLastNodeWith(OP::copyValueToKey());
+                } else {
+                    $this->replaceLastNodeWith(OP::copyKeyToValue());
+                }
                 return $this->cannotAppend();
             }
         }
@@ -664,13 +688,27 @@ final class Pipe implements StreamBuilder, Destroyable
         return $canAppendResult;
     }
     
-    private function insertLastOperation(Operation $operation): void
+    private function replaceLastNodeWith(Operation ...$operations): void
     {
-        $this->insertOperations($operation);
+        $this->removeLastNode();
+        $this->addOperations(...$operations);
+    }
+    
+    private function replaceLastNodeWithTerminatingOperation(Operation $operation): void
+    {
+        $this->removeLastNode();
+        $this->addTerminatingOperation($operation);
+    }
+    
+    private function addTerminatingOperation(Operation $operation): void
+    {
+        \assert($operation instanceof LastOperation);
+        
+        $this->addOperations($operation);
         $this->replacement = $this->chainOperationResult->operation;
     }
     
-    private function insertOperations(Operation ...$operations): void
+    private function addOperations(Operation ...$operations): void
     {
         $instance = $this->isPrototype ? clone $this : $this;
         
@@ -686,16 +724,18 @@ final class Pipe implements StreamBuilder, Destroyable
         $this->append($operation);
     }
     
-    private function replaceTerminatingOperation(Operation $operation): void
+    private function replaceLastNodeWithReplacement(Operation $operation): void
     {
-        $this->replaceLastOperation($operation);
         $this->replacement = $operation;
+        $this->removeLastNodeAndAppend($operation);
     }
     
-    private function replaceLastOperation(Operation $operation): void
+    private function removeLastNodeAndAppend(Operation $operation): void
     {
-        $this->removeLastNode();
-        $this->append($operation);
+        if ($this->last !== $operation) {
+            $this->removeLastNode();
+            $this->append($operation);
+        }
     }
     
     public function append(Operation $operation): void
@@ -715,69 +755,26 @@ final class Pipe implements StreamBuilder, Destroyable
         $this->last = $this->last->removeFromChain();
     }
     
-    private function isCollectingOperation(Operation $operation): bool
-    {
-        return $operation instanceof Categorize
-            || $operation instanceof Fork
-            || $operation instanceof ForkMatch
-            || $operation instanceof Gather
-            || $operation instanceof Reverse
-            || $operation instanceof Segregate
-            || $operation instanceof ShuffleAll
-            || $operation instanceof Sort
-            || $operation instanceof SortLimited
-            || $operation instanceof Tail;
-    }
-    
     private function findPlaceForFilterMany(Operation $last): Operation
     {
         $prev = $last->getPrev();
         
-        while ($this->keepsItemsUnchanged($prev) || $this->isFilterBy($prev)) {
+        while ($prev instanceof DoesntChangeItems || $prev instanceof IsFilterBy) {
             $prev = $prev->getPrev();
         }
         
         return $prev;
-    }
-    
-    private function isFilterBy(Operation $operation): bool
-    {
-        return $operation instanceof StackableFilterBy || $operation instanceof FilterByMany;
     }
     
     private function findPlaceForFilterByMany(Operation $last): Operation
     {
         $prev = $last->getPrev();
         
-        while ($this->keepsItemsUnchanged($prev) || $this->isFilterRegular($prev)) {
+        while ($prev instanceof DoesntChangeItems || $prev instanceof IsRegularFilter) {
             $prev = $prev->getPrev();
         }
         
         return $prev;
-    }
-    
-    private function isFilterRegular(Operation $operation): bool
-    {
-        return $operation instanceof StackableFilter || $operation instanceof FilterMany;
-    }
-    
-    private function keepsQuantity(Operation $operation): bool
-    {
-        return $operation instanceof Reindex || $this->changesTheOrder($operation);
-    }
-    
-    private function keepsItemsUnchanged(Operation $operation): bool
-    {
-        return $operation instanceof Unique
-            || $operation instanceof OmitReps
-            || $this->changesTheOrder($operation);
-    }
-    
-    private function changesTheOrder(Operation $operation): bool
-    {
-        return $operation instanceof Reverse
-            || $operation instanceof Shuffle
-            || $operation instanceof Sort;
     }
     
     private function optimizeSingularOperations(): void
@@ -864,5 +861,33 @@ final class Pipe implements StreamBuilder, Destroyable
                 $this->isResuming = false;
             }
         }
+    }
+    
+    private function lastOperationDoesNotFilterItems(): bool
+    {
+        return $this->last instanceof Sort
+            || $this->last instanceof SortLimited
+            || $this->last instanceof Unique
+            || $this->last instanceof Tuple
+            || $this->last instanceof Tail
+            || $this->last instanceof Shuffle
+            || $this->last instanceof Scan
+            || $this->last instanceof Reverse
+            || $this->last instanceof Reindex
+            || $this->last instanceof Map
+            || $this->last instanceof MapFieldWhen
+            || $this->last instanceof MapKeyValue
+            || $this->last instanceof MapWhen
+            || $this->last instanceof MapBy
+            || $this->last instanceof Gather
+            || $this->last instanceof Flip
+            || $this->last instanceof Flat
+            || $this->last instanceof ChunkBy
+            || $this->last instanceof Chunk
+            || $this->last instanceof Classify
+            || $this->last instanceof Categorize
+            || $this->last instanceof Segregate
+            || $this->last instanceof OmitReps
+            || $this->last instanceof SimpleCopyTo;
     }
 }

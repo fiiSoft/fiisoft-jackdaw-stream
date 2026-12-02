@@ -42,7 +42,7 @@ final class Compare
     }
     
     /**
-     * By default it works like method bothValuesAndKeys(). In addition, this method allows to pass
+     * By default, it works like method bothValuesAndKeys(). In addition, this method allows to pass
      * single comparator used to compare both values and keys in full assoc mode instead of two independent comparators.
      *
      * @param ComparatorReady|callable|null $comparator

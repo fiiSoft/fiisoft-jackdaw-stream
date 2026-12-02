@@ -11,9 +11,7 @@ use FiiSoft\Jackdaw\Filter\Filters;
 use FiiSoft\Jackdaw\Handler\OnError;
 use FiiSoft\Jackdaw\Internal\Check;
 use FiiSoft\Jackdaw\Mapper\Mappers;
-use FiiSoft\Jackdaw\Memo\Inspector\SequenceIsEmpty;
-use FiiSoft\Jackdaw\Memo\Inspector\SequenceIsFull;
-use FiiSoft\Jackdaw\Memo\Inspector\SequenceLengthIs;
+use FiiSoft\Jackdaw\Memo\Inspector\Inspectors;
 use FiiSoft\Jackdaw\Memo\Memo;
 use FiiSoft\Jackdaw\Memo\SequenceMemo;
 use FiiSoft\Jackdaw\Operation\Exception\OperationExceptionFactory;
@@ -118,7 +116,7 @@ final class StreamGTest extends TestCase
         
         $result = Stream::from(self::CONSTANT_LENGTH_SEQUENCE)
             ->remember($seq)
-            ->filter($seq->inspect(new SequenceIsFull()))
+            ->filter($seq->inspect(Inspectors::isFull()))
             ->classify($seq->value(0))
             ->map(static function ($_, string $operation) use ($seq): ?int {
                 switch ($operation) {
@@ -360,7 +358,7 @@ final class StreamGTest extends TestCase
         
         $result = Stream::from(self::VARIABLE_LENGTH_SEQUENCE)->join(['end'])
             ->callWhen('is_string', $operation, $sequence)
-            ->omit(Filters::OR('is_int', $sequence->inspect(new SequenceIsEmpty())))
+            ->omit(Filters::OR('is_int', $sequence->inspect(Inspectors::isEmpty())))
             ->classify($operation->value(0))
             ->callWhen(Filters::keyIs(':'), $reset)
             ->omitKey(':')
@@ -430,7 +428,7 @@ final class StreamGTest extends TestCase
         self::assertSame([8 => 'u', 's', 'w', 'u', 's'], $result->get());
     }
     
-    public function test_use_sequence_to_find_three_consequtive_elements_which_have_the_same_values_and_keys(): void
+    public function test_use_sequence_to_find_three_consequtive_elements_which_have_the_same_values_and_keys_1(): void
     {
         $sequence = Memo::sequence(3);
         
@@ -450,6 +448,100 @@ final class StreamGTest extends TestCase
         self::assertSame(['c' => 'c', 'd' => 'd', 'e' => 'e'], $sequence->toArray());
     }
     
+    public function test_use_sequence_to_find_three_consequtive_elements_which_have_the_same_values_and_keys_2(): void
+    {
+        $sequence = Memo::sequence(3);
+        
+        $result = Stream::from(['u' => 'u', 'a' => 'z', 'b' => 'x', 'c' => 'c', 'd' => 'd', 'e' => 'e', 'f' => 'n'])
+            ->remember($sequence)
+            ->find($sequence->inspect(Inspectors::isFull()->and(Inspectors::keysAndValuesMakePairs())));
+            
+        self::assertTrue($result->found());
+        self::assertSame(['c' => 'c', 'd' => 'd', 'e' => 'e'], $sequence->toArray());
+    }
+    
+    public function test_use_sequence_to_find_three_consequtive_elements_which_have_the_same_values_and_keys_3(): void
+    {
+        $sequence = Memo::sequence(3);
+        
+        $result = Stream::from(['u' => 'u', 'a' => 'z', 'b' => 'x', 'c' => 'c', 'd' => 'd', 'e' => 'e', 'f' => 'n'])
+            ->remember($sequence)
+            ->filter($sequence->inspect(Inspectors::isFull()))
+            ->readWhile(Filters::alwaysTrue())
+            ->remember($sequence)
+            ->find($sequence->inspect(Inspectors::keysAndValuesMakePairs()));
+            
+        self::assertTrue($result->found());
+        self::assertSame(['c' => 'c', 'd' => 'd', 'e' => 'e'], $sequence->toArray());
+    }
+    
+    public function test_use_sequence_to_find_three_consequtive_elements_which_have_the_same_values_and_keys_4(): void
+    {
+        $sequence = Memo::sequence(3);
+        
+        $result = Stream::from(['u' => 'u', 'a' => 'z', 'b' => 'x', 'c' => 'c', 'd' => 'd', 'e' => 'e', 'f' => 'n'])
+            ->remember($sequence)
+            ->find(static function ($v, $k) use ($sequence): bool {
+                static $count = 0;
+                if ($v === $k) {
+                    if (++$count === $sequence->maxLength()) {
+                        return true;
+                    }
+                } else {
+                    $count = 0;
+                }
+                return false;
+            });
+            
+        self::assertTrue($result->found());
+        self::assertSame(['c' => 'c', 'd' => 'd', 'e' => 'e'], $sequence->toArray());
+    }
+    
+    public function test_use_window_to_find_three_consequtive_elements_which_have_the_same_values_and_keys_1(): void
+    {
+        $result = Stream::from(['u' => 'u', 'a' => 'z', 'b' => 'x', 'c' => 'c', 'd' => 'd', 'e' => 'e', 'f' => 'n'])
+            ->window(3)
+            ->find(static function (array $chunk): bool {
+                foreach ($chunk as $key => $value) {
+                    if ($key !== $value) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+            
+        self::assertTrue($result->found());
+        self::assertSame(['c' => 'c', 'd' => 'd', 'e' => 'e'], $result->get());
+    }
+    
+    public function test_use_window_to_find_three_consequtive_elements_which_have_the_same_values_and_keys_2(): void
+    {
+        $count = 0;
+        
+        $result = Stream::from(['u' => 'u', 'a' => 'z', 'b' => 'x', 'c' => 'c', 'd' => 'd', 'e' => 'e', 'f' => 'n'])
+            ->window(3)
+            ->callOnce(static function (array $chunk) use (&$count): void {
+                $count = 0;
+                foreach ($chunk as $key => $value) {
+                    if ($key !== $value) {
+                        return;
+                    }
+                }
+                $count = \count($chunk) - 1;
+            })
+            ->find(static function (array $chunk) use (&$count): bool {
+                $lastKey = \array_key_last($chunk);
+                if ($lastKey !== $chunk[$lastKey]) {
+                    $count = 0;
+                    return false;
+                }
+                return ++$count === \count($chunk);
+            });
+            
+        self::assertTrue($result->found());
+        self::assertSame(['c' => 'c', 'd' => 'd', 'e' => 'e'], $result->get());
+    }
+    
     public function test_sequences_of_particular_length_in_stream_1(): void
     {
         $length = Memo::value(-1);
@@ -458,7 +550,7 @@ final class StreamGTest extends TestCase
         
         Stream::from(self::FIND_SEQUENCES_DATA)->join([0])
             ->callWhen(
-                $sequence->inspect(new SequenceLengthIs($length)),
+                $sequence->inspect(Inspectors::lengthIs($length)),
                 static function () use ($sequence, $collector): void {
                     $collector->add($sequence->toArray());
                 }
@@ -472,7 +564,7 @@ final class StreamGTest extends TestCase
             ->run();
             
         $result = $collector->stream()
-            ->map(Mappers::reindexKeys())
+            ->map('\array_values')
             ->categorize('\count', true)
             ->toArrayAssoc();
         
@@ -491,7 +583,7 @@ final class StreamGTest extends TestCase
         
         Stream::from(self::FIND_SEQUENCES_DATA)->join([0])
             ->callWhen(
-                $sequence->inspect(new SequenceLengthIs($length)),
+                $sequence->inspect(Inspectors::lengthIs($length)),
                 static function () use ($sequence, $collector): void {
                     $collector->consume([$sequence->toArray()]);
                 }
@@ -513,7 +605,7 @@ final class StreamGTest extends TestCase
         $sequence = Memo::sequence();
         
         $collector = Stream::empty()
-            ->filter($sequence->inspect(new SequenceLengthIs($length)))
+            ->filter($sequence->inspect(Inspectors::lengthIs($length)))
             ->map($sequence)
             ->map(Mappers::reindexKeys())
             ->categorize('\count', true)
@@ -542,17 +634,17 @@ final class StreamGTest extends TestCase
         $this->performTest108(false, true);
     }
     
-    public function test_sequences_of_particular_length_in_stream_4_keep_keys_with_onerror_handler(): void
+    public function test_sequences_of_particular_length_in_stream_4_keep_keys_alternative(): void
     {
         $this->performTest108(true, false);
     }
     
-    public function test_sequences_of_particular_length_in_stream_4_reindex_with_onerror_handler(): void
+    public function test_sequences_of_particular_length_in_stream_4_reindex_alternative(): void
     {
         $this->performTest108(true, true);
     }
     
-    private function performTest108(bool $onError, bool $reindex): void
+    private function performTest108(bool $alternative, bool $reindex): void
     {
         $length = Memo::value(-1);
         $sequence = Memo::sequence();
@@ -576,7 +668,7 @@ final class StreamGTest extends TestCase
             ->readWhile('is_string', null, false, $handler)
             ->remember($sequence);
         
-        if ($onError) {
+        if ($alternative) {
             $stream = $stream->onError(OnError::abort());
         }
         
@@ -595,9 +687,9 @@ final class StreamGTest extends TestCase
         
         $result = Stream::from(['a', 'b', 'c', 'd', 'e', 'f'])
             ->countIn($count)
-            ->omit($sequence->inspect(new SequenceIsFull()))
+            ->omit($sequence->inspect(Inspectors::isFull()))
             ->remember($sequence)
-            ->filter($sequence->inspect(new SequenceIsFull()))
+            ->filter($sequence->inspect(Inspectors::isFull()))
             ->map($sequence)
             ->toArrayAssoc();
         
@@ -627,7 +719,7 @@ final class StreamGTest extends TestCase
         
         $result = Stream::from([1, 2, 3, 4, 5, 6, 7])
             ->remember($sequence)
-            ->omit(Filters::NOT($sequence->inspect(new SequenceIsFull())))
+            ->omit(Filters::NOT($sequence->inspect(Inspectors::isFull())))
             ->limit(3)
             ->toArray();
         
@@ -791,7 +883,7 @@ final class StreamGTest extends TestCase
         $result = Stream::from(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o'])
             ->chunk(IntNum::readFrom($size))
             ->call(Consumers::changeIntBy($size, 1))
-            ->concat('')
+            ->concat()
             ->toArray();
             
         self::assertSame(['a', 'bc', 'def', 'ghij', 'klmno'], $result);
@@ -802,12 +894,12 @@ final class StreamGTest extends TestCase
         $this->performTest039(false);
     }
     
-    public function test_chunk_with_changing_size_with_onerror_handler(): void
+    public function test_chunk_with_changing_size_alternative(): void
     {
         $this->performTest039(true);
     }
     
-    private function performTest039(bool $onError): void
+    private function performTest039(bool $alternative): void
     {
         $size = 1;
         
@@ -831,10 +923,10 @@ final class StreamGTest extends TestCase
                 return $size > 0;
             })
             ->chunk(IntNum::readFrom($size), true)
-            ->concat('')
+            ->concat()
             ->call($changeSize);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
@@ -848,7 +940,7 @@ final class StreamGTest extends TestCase
         $result = Producers::cyclic(['a', 'b', 'c', 'd'])
             ->stream()
             ->chunk(IntNum::readFrom($size))
-            ->concat('')
+            ->concat()
             ->call(Consumers::changeIntBy($size, 1))
             ->limit(8)
             ->toArray();
@@ -1092,7 +1184,7 @@ final class StreamGTest extends TestCase
         $collector = Stream::empty()
             ->tokenize()
             ->chunk(3)
-            ->concat('')
+            ->concat()
             ->limit(7)
             ->rsort()
             ->collect(true);
@@ -1104,7 +1196,7 @@ final class StreamGTest extends TestCase
         self::assertSame(['stu', 'pqr', 'mno', 'jkl', 'ghi', 'def', 'abc'], $collector->get());
     }
     
-    public function test_consume_with_onError_handler(): void
+    public function test_consume_alternative(): void
     {
         $sumator = Stream::empty()
             ->onError(OnError::skip())
@@ -1175,7 +1267,7 @@ final class StreamGTest extends TestCase
         self::assertSame(16, $countAll);
         self::assertSame(8, $countStrings);
         
-        self::assertSame('a,b,c,d,d,3,a,b', $strings->toString());
+        self::assertSame('a,b,c,d,d,3,a,b', $strings->toString(','));
         self::assertSame('', $stream->toString());
     }
     
@@ -1289,7 +1381,7 @@ final class StreamGTest extends TestCase
         self::assertSame(15, $reducer->getOrElse(6));
     }
     
-    public function test_use_dispatch_to_send_data_to_sequence_memo_with_onerror_handler(): void
+    public function test_use_dispatch_to_send_data_to_sequence_memo_alternative(): void
     {
         $sequence = Memo::sequence(3);
         $sumator = Reducers::sum();
@@ -1311,17 +1403,17 @@ final class StreamGTest extends TestCase
         $this->performTest040(false);
     }
     
-    public function test_use_fork_to_send_data_sequence_memo_with_onerror_handler(): void
+    public function test_use_fork_to_send_data_sequence_memo_alternative(): void
     {
         $this->performTest040(true);
     }
     
-    private function performTest040(bool $onError): void
+    private function performTest040(bool $alternative): void
     {
         $stream = Stream::from(['aa', 'vvv', 'c', 'dddd', 'aa', 'c', 'vvv', 'aa'])
             ->fork('strlen', Memo::sequence());
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
@@ -1338,12 +1430,12 @@ final class StreamGTest extends TestCase
         $this->performTest041(false);
     }
     
-    public function test_call_filter_map_by_arguments_from_array_send_to_callable_with_onerror_handler_1(): void
+    public function test_call_filter_map_by_arguments_from_array_send_to_callable_alternative_1(): void
     {
         $this->performTest041(true);
     }
     
-    private function performTest041(bool $onError): void
+    private function performTest041(bool $alternative): void
     {
         $collector = Collectors::default();
         
@@ -1357,7 +1449,7 @@ final class StreamGTest extends TestCase
             ->filterArgs(static fn($_, int $age, string $sex): bool => $sex === 'female' && $age < 18)
             ->mapArgs(static fn(string $name, int $age): string => $name.' ('.$age.')');
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
@@ -1370,12 +1462,12 @@ final class StreamGTest extends TestCase
         $this->performTest042(false);
     }
     
-    public function test_call_filter_map_by_arguments_from_array_send_to_callable_with_onerror_handler_2(): void
+    public function test_call_filter_map_by_arguments_from_array_send_to_callable_alternative_2(): void
     {
         $this->performTest042(true);
     }
     
-    private function performTest042(bool $onError): void
+    private function performTest042(bool $alternative): void
     {
         $collector = Collectors::default();
         
@@ -1389,7 +1481,7 @@ final class StreamGTest extends TestCase
             ->filter(Filters::byArgs(static fn($_, int $age, string $sex): bool => $sex === 'female' && $age < 18))
             ->map(Mappers::byArgs(static fn(string $name, int $age): string => $name.' ('.$age.')'));
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -1626,7 +1718,7 @@ final class StreamGTest extends TestCase
         self::assertSame([1], $result);
     }
     
-    public function test_filter_using_four_AND_filters_with_onerror_handler(): void
+    public function test_filter_using_four_AND_filters_alternative(): void
     {
         $filter = Filters::isString()
             ->and(Filters::length()->eq(6))
@@ -1639,7 +1731,7 @@ final class StreamGTest extends TestCase
         self::assertSame(['dcbafo', 'abYXdf', 'abcdef', 'feUcba'], $result);
     }
     
-    public function test_filter_using_five_AND_filters_with_onerror_handler(): void
+    public function test_filter_using_five_AND_filters_alternative(): void
     {
         $filter = Filters::isString()
             ->and(Filters::length()->eq(6))
@@ -1653,7 +1745,7 @@ final class StreamGTest extends TestCase
         self::assertSame(['dcbafo', 'abcdef', 'feUcba'], $result);
     }
     
-    public function test_filter_using_six_AND_filters_with_onerror_handler(): void
+    public function test_filter_using_six_AND_filters_alternative(): void
     {
         $filter = Filters::isString()
             ->and(Filters::length()->eq(6))
@@ -1668,7 +1760,7 @@ final class StreamGTest extends TestCase
         self::assertSame(['dcbafo', 'abcdef'], $result);
     }
     
-    public function test_filter_using_seven_AND_filters_with_onerror_handler(): void
+    public function test_filter_using_seven_AND_filters_alternative(): void
     {
         $filter = Filters::isString()
             ->and(Filters::length()->eq(6))
@@ -1720,12 +1812,12 @@ final class StreamGTest extends TestCase
         $this->performTest043(false);
     }
     
-    public function test_filter_using_four_OR_filters_with_onerror_handler(): void
+    public function test_filter_using_four_OR_filters_alternative(): void
     {
         $this->performTest043(true);
     }
     
-    private function performTest043(bool $onError): void
+    private function performTest043(bool $alternative): void
     {
         $len = Filters::length();
         
@@ -1737,7 +1829,7 @@ final class StreamGTest extends TestCase
         $data = ['1', '12', '123', '1234', '12345', '123456', '1234567', '12345678'];
         $stream = Stream::from($data)->filter($filter);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
@@ -1749,12 +1841,12 @@ final class StreamGTest extends TestCase
         $this->performTest044(false);
     }
     
-    public function test_filter_using_five_OR_filters_with_onerror_handler(): void
+    public function test_filter_using_five_OR_filters_alternative(): void
     {
         $this->performTest044(true);
     }
     
-    private function performTest044(bool $onError): void
+    private function performTest044(bool $alternative): void
     {
         $len = Filters::length();
         
@@ -1767,7 +1859,7 @@ final class StreamGTest extends TestCase
         $data = ['1', '12', '123', '1234', '12345', '123456', '1234567', '12345678'];
         $stream = Stream::from($data)->filter($filter);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
@@ -1779,12 +1871,12 @@ final class StreamGTest extends TestCase
         $this->performTest045(false);
     }
     
-    public function test_filter_using_six_OR_filters_with_onerror_handler(): void
+    public function test_filter_using_six_OR_filters_alternative(): void
     {
         $this->performTest045(true);
     }
     
-    private function performTest045(bool $onError): void
+    private function performTest045(bool $alternative): void
     {
         $len = Filters::length();
         
@@ -1798,7 +1890,7 @@ final class StreamGTest extends TestCase
         $data = ['1', '12', '123', '1234', '12345', '123456', '1234567', '12345678'];
         $stream = Stream::from($data)->filter($filter);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
@@ -1810,12 +1902,12 @@ final class StreamGTest extends TestCase
         $this->performTest046(false);
     }
     
-    public function test_filter_using_seven_OR_filters_with_onerror_handler(): void
+    public function test_filter_using_seven_OR_filters_alternative(): void
     {
         $this->performTest046(true);
     }
     
-    private function performTest046(bool $onError): void
+    private function performTest046(bool $alternative): void
     {
         $len = Filters::length();
         
@@ -1830,7 +1922,7 @@ final class StreamGTest extends TestCase
         $data = ['1', '12', '123', '1234', '12345', '123456', '1234567', '12345678'];
         $stream = Stream::from($data)->filter($filter);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
@@ -1842,12 +1934,12 @@ final class StreamGTest extends TestCase
         $this->performTest047(false);
     }
     
-    public function test_filter_using_eight_OR_filters_with_onerror_handler(): void
+    public function test_filter_using_eight_OR_filters_alternative(): void
     {
         $this->performTest047(true);
     }
     
-    private function performTest047(bool $onError): void
+    private function performTest047(bool $alternative): void
     {
         $len = Filters::length();
         
@@ -1863,7 +1955,7 @@ final class StreamGTest extends TestCase
         $data = ['1', '12', '123', '1234', '12345', '123456', '1234567', '12345678', '123456789'];
         $stream = Stream::from($data)->filter($filter);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
@@ -1895,12 +1987,12 @@ final class StreamGTest extends TestCase
         $this->performTest048(false);
     }
     
-    public function test_route_sends_value_to_handler_when_condition_is_satisfied_with_onerror_handler(): void
+    public function test_route_sends_value_to_handler_when_condition_is_satisfied_alternative(): void
     {
         $this->performTest048(true);
     }
     
-    private function performTest048(bool $onError): void
+    private function performTest048(bool $alternative): void
     {
         $concatStrings = Reducers::concat('|');
         $positiveInts = Collectors::values();
@@ -1911,7 +2003,7 @@ final class StreamGTest extends TestCase
             ->route(Filters::isInt()->and(Filters::greaterOrEqual(0.0)), $positiveInts)
             ->route(Filters::isInt()->and(Filters::lessThan(0.0)), $negativeInts);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -1926,12 +2018,12 @@ final class StreamGTest extends TestCase
         $this->performTest049(false);
     }
     
-    public function test_switch_sends_value_to_handler_according_to_discriminator_with_onerror_handler(): void
+    public function test_switch_sends_value_to_handler_according_to_discriminator_alternative(): void
     {
         $this->performTest049(true);
     }
     
-    private function performTest049(bool $onError): void
+    private function performTest049(bool $alternative): void
     {
         $concatStrings = Reducers::concat('|');
         $positiveInts = Collectors::values();
@@ -1954,7 +2046,7 @@ final class StreamGTest extends TestCase
                 'negativeInt' => $negativeInts,
             ]);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         

@@ -14,10 +14,12 @@ final class CircularBufferIterator extends BaseProducer
     private int $count; //number of elements in buffer
     private int $index; //index of first element
     
+    private bool $reversed;
+    
     /**
      * @param \SplFixedArray<Item>|\ArrayAccess<int, Item>|array<int, Item> $buffer
      */
-    public function __construct($buffer, int $count, int $index)
+    public function __construct($buffer, int $count, int $index, bool $reversed = false)
     {
         if (\is_array($buffer) || $buffer instanceof \ArrayAccess) {
             $this->buffer = $buffer;
@@ -36,21 +38,45 @@ final class CircularBufferIterator extends BaseProducer
         } else {
             throw InvalidParamException::describe('index', $index);
         }
+        
+        $this->reversed = $reversed;
     }
     
-    public function getIterator(): \Generator
+    public function getIterator(): \Iterator
     {
-        for ($i = 0, $j = $this->count; $i < $j; ++$i) {
+        if ($this->reversed) {
+            yield from $this->backwardIterator();
+        } else {
+            yield from $this->forwardIterator();
+        }
+    
+        $this->destroy();
+    }
+    
+    private function backwardIterator(): \Iterator
+    {
+        for ($i = 0; $i < $this->count; ++$i) {
+            if ($this->index === 0) {
+                $this->index = $this->count;
+            }
+            
+            $x = $this->buffer[--$this->index];
+            
+            yield $x->key => $x->value;
+        }
+    }
+    
+    private function forwardIterator(): \Iterator
+    {
+        for ($i = 0; $i < $this->count; ++$i) {
             if ($this->index === $this->count) {
                 $this->index = 0;
             }
-    
+            
             $x = $this->buffer[$this->index++];
             
             yield $x->key => $x->value;
         }
-    
-        $this->destroy();
     }
     
     public function destroy(): void

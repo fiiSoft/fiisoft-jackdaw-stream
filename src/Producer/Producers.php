@@ -10,24 +10,26 @@ use FiiSoft\Jackdaw\Producer\Adapter\CallableAdapter;
 use FiiSoft\Jackdaw\Producer\Adapter\MemoReaderAdapter;
 use FiiSoft\Jackdaw\Producer\Adapter\ReferenceAdapter;
 use FiiSoft\Jackdaw\Producer\Adapter\TraversableAdapter;
+use FiiSoft\Jackdaw\Producer\Generator\Chopper;
 use FiiSoft\Jackdaw\Producer\Generator\CollatzGenerator;
 use FiiSoft\Jackdaw\Producer\Generator\CombinedArrays;
 use FiiSoft\Jackdaw\Producer\Generator\CombinedGeneral;
 use FiiSoft\Jackdaw\Producer\Generator\CyclicIterator;
 use FiiSoft\Jackdaw\Producer\Generator\Flattener;
-use FiiSoft\Jackdaw\Producer\Generator\Repeater;
 use FiiSoft\Jackdaw\Producer\Generator\RandomInt;
 use FiiSoft\Jackdaw\Producer\Generator\RandomString;
 use FiiSoft\Jackdaw\Producer\Generator\RandomUuid;
+use FiiSoft\Jackdaw\Producer\Generator\Repeater;
 use FiiSoft\Jackdaw\Producer\Generator\SequentialInt;
 use FiiSoft\Jackdaw\Producer\Generator\TimeIterator;
 use FiiSoft\Jackdaw\Producer\Generator\Tokenizer;
 use FiiSoft\Jackdaw\Producer\Generator\Uuid\UuidGenerator;
 use FiiSoft\Jackdaw\Producer\Generator\Uuid\UuidProvider;
 use FiiSoft\Jackdaw\Producer\Generator\Uuid\UuidVersion;
-use FiiSoft\Jackdaw\Producer\Internal\EmptyProducer;
 use FiiSoft\Jackdaw\Producer\Resource\PDOStatementAdapter;
 use FiiSoft\Jackdaw\Producer\Resource\TextFileReader;
+use FiiSoft\Jackdaw\Producer\Tech\EmptyProducer;
+use FiiSoft\Jackdaw\ValueRef\IntProvider;
 
 final class Producers
 {
@@ -36,6 +38,10 @@ final class Producers
      */
     public static function from(array $elements): Producer
     {
+        if (empty($elements)) {
+            return self::fromArray([]);
+        }
+        
         $producers = self::prepare($elements);
         
         return \count($producers) === 1
@@ -132,7 +138,7 @@ final class Producers
     }
     
     /**
-     * @param ProducerReady|resource|callable|iterable<string|int, mixed>|string ...$producers
+     * @param ProducerReady|\Traversable<mixed>|resource|callable|iterable<string|int, mixed>|string ...$producers
      */
     public static function multiSourced(...$producers): Producer
     {
@@ -293,5 +299,18 @@ final class Producers
     public static function cyclic(array $elements, bool $keepKeys = false, int $limit = \PHP_INT_MAX): Producer
     {
         return new CyclicIterator($elements, $keepKeys, $limit);
+    }
+    
+    /**
+     * Split the source string into chunks of length $size each.
+     *
+     * It is superfast and efficient but works only with bytes rather than chars,
+     * so multibyte encoded strings are not processed correctly by this method.
+     *
+     * @param IntProvider|\Traversable<int>|iterable<int>|callable|int $length
+     */
+    public static function chopper(string $source, $length): Chopper
+    {
+        return Chopper::create($source, $length);
     }
 }

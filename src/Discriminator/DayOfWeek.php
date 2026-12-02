@@ -2,9 +2,10 @@
 
 namespace FiiSoft\Jackdaw\Discriminator;
 
+use FiiSoft\Jackdaw\Discriminator\Internal\StatelessDiscriminator;
 use FiiSoft\Jackdaw\Exception\UnsupportedValueException;
 
-final class DayOfWeek implements Discriminator
+final class DayOfWeek extends StatelessDiscriminator
 {
     /**
      * @inheritDoc

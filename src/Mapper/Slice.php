@@ -3,8 +3,9 @@
 namespace FiiSoft\Jackdaw\Mapper;
 
 use FiiSoft\Jackdaw\Exception\InvalidParamException;
+use FiiSoft\Jackdaw\Mapper\Internal\BaseMapper;
 
-final class Slice extends Internal\StateMapper
+final class Slice extends BaseMapper
 {
     private int $offset;
     private ?int $length;
@@ -36,9 +37,19 @@ final class Slice extends Internal\StateMapper
     }
     
     /**
+     * @return array<string|int, mixed>
+     */
+    public function mapKey($key, $value = null): array
+    {
+        return $this->reindex
+            ? \array_values(\array_slice($key, $this->offset, $this->length))
+            : \array_slice($key, $this->offset, $this->length, true);
+    }
+    
+    /**
      * @inheritDoc
      */
-    protected function buildValueMapper(iterable $stream): iterable
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         if ($this->reindex) {
             foreach ($stream as $key => $value) {
@@ -56,26 +67,30 @@ final class Slice extends Internal\StateMapper
      */
     public function mergeWith(Mapper $other): bool
     {
-        if ($other instanceof self) {
-            if ($other->reindex) {
-                $this->reindex = true;
-            } elseif ($this->reindex && $other->offset > 0) {
-                return false;
-            }
-            
-            $this->offset += $other->offset;
-            
-            $otherLength = $other->length ?? \PHP_INT_MAX;
-            $myLength = $this->length ?? \PHP_INT_MAX;
-            
-            if ($otherLength < $myLength) {
-                $this->length = $otherLength;
-            }
-            
-            return true;
+        if (! $other instanceof self) {
+            return false;
         }
         
-        return false;
+        if ($other->reindex) {
+            $this->reindex = true;
+        } elseif ($this->reindex && $other->offset > 0) {
+            return false;
+        }
+        
+        $this->offset += $other->offset;
+        
+        $otherLength = $other->length ?? \PHP_INT_MAX;
+        $myLength = $this->length ?? \PHP_INT_MAX;
+        
+        if ($otherLength < $myLength) {
+            $this->length = $otherLength;
+        }
+        
+        if ($this->length !== null) {
+            $this->length -= $other->offset;
+        }
+        
+        return true;
     }
     
     /**
@@ -84,6 +99,7 @@ final class Slice extends Internal\StateMapper
     public function equals(Mapper $other): bool
     {
         return $other === $this || $other instanceof $this
+            && $other->mapperMode === $this->mapperMode
             && $other->offset === $this->offset
             && $other->length === $this->length
             && $other->reindex === $this->reindex;

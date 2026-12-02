@@ -96,7 +96,7 @@ abstract class AbstractStringFilter implements StringFilter
      */
     final protected function negatedMode(): ?int
     {
-        return Mode::negate($this->getMode());
+        return Mode::negate($this->mode);
     }
     
     /**

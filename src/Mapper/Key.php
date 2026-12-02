@@ -14,11 +14,34 @@ final class Key extends StatelessMapper
         return $key;
     }
     
-    protected function buildValueMapper(iterable $stream): iterable
+    /**
+     * @inheritDoc
+     */
+    public function mapKey($key, $value = null)
+    {
+        return $key;
+    }
+    
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $_) {
             yield $key => $key;
         }
+    }
+    
+    protected function buildValueToKeyMapper(iterable $stream): iterable
+    {
+        return $this->buildKeyToKeyMapper($stream);
+    }
+    
+    protected function buildKeyToValueMapper(iterable $stream): iterable
+    {
+        return $this->buildValueToValueMapper($stream);
+    }
+    
+    protected function buildKeyToKeyMapper(iterable $stream): iterable
+    {
+        return $stream;
     }
     
     public function mergeWith(Mapper $other): bool

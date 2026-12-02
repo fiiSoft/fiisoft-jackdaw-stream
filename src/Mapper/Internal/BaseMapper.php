@@ -3,10 +3,13 @@
 namespace FiiSoft\Jackdaw\Mapper\Internal;
 
 use FiiSoft\Jackdaw\Mapper\Mapper;
+use FiiSoft\Jackdaw\Mapper\MapperMode;
+use FiiSoft\Jackdaw\Mapper\Mappers;
 
 abstract class BaseMapper implements Mapper
 {
-    protected bool $isValueMapper = true;
+    /** @var int working mode */
+    protected int $mapperMode = MapperMode::VALUE_TO_VALUE;
     
     /**
      * @inheritDoc
@@ -19,20 +22,16 @@ abstract class BaseMapper implements Mapper
     /**
      * @inheritDoc
      */
-    public function equals(Mapper $other): bool
+    final public function inMode(int $mapperMode): Mapper
     {
-        return $other === $this || $other instanceof static && $other->isStateless() && $this->isStateless();
-    }
-    
-    abstract protected function isStateless(): bool;
-    
-    /**
-     * @inheritDoc
-     */
-    final public function makeKeyMapper(): Mapper
-    {
+        $mapperMode = OperatingMode::get($mapperMode);
+        
+        if ($this->mapperMode === $mapperMode) {
+            return $this;
+        }
+        
         $copy = clone $this;
-        $copy->isValueMapper = false;
+        $copy->mapperMode = $mapperMode;
         
         return $copy;
     }
@@ -42,14 +41,19 @@ abstract class BaseMapper implements Mapper
      */
     final public function buildStream(iterable $stream): iterable
     {
-        return $this->isValueMapper ? $this->buildValueMapper($stream) : $this->buildKeyMapper($stream);
+        switch ($this->mapperMode) {
+            case MapperMode::VALUE_TO_VALUE: return $this->buildValueToValueMapper($stream);
+            case MapperMode::VALUE_TO_KEY: return $this->buildValueToKeyMapper($stream);
+            case MapperMode::KEY_TO_KEY: return $this->buildKeyToKeyMapper($stream);
+            default: return $this->buildKeyToValueMapper($stream);
+        }
     }
     
     /**
      * @param iterable<mixed, mixed> $stream
      * @return iterable<mixed, mixed>
      */
-    protected function buildValueMapper(iterable $stream): iterable
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $value) {
             yield $key => $this->map($value, $key);
@@ -60,10 +64,53 @@ abstract class BaseMapper implements Mapper
      * @param iterable<mixed, mixed> $stream
      * @return iterable<mixed, mixed>
      */
-    protected function buildKeyMapper(iterable $stream): iterable
+    protected function buildValueToKeyMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $value) {
             yield $this->map($value, $key) => $value;
         }
+    }
+    
+    /**
+     * @param iterable<mixed, mixed> $stream
+     * @return iterable<mixed, mixed>
+     */
+    protected function buildKeyToKeyMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $key => $value) {
+            yield $this->mapKey($key, $value) => $value;
+        }
+    }
+    
+    /**
+     * @param iterable<mixed, mixed> $stream
+     * @return iterable<mixed, mixed>
+     */
+    protected function buildKeyToValueMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $key => $value) {
+            yield $key => $this->mapKey($key, $value);
+        }
+    }
+    
+    /**
+     * @inheritDoc
+     */
+    final public function then($next): Mapper
+    {
+        if ($next === $this) {
+            return $this;
+        }
+        
+        if (! $next instanceof Mapper) {
+            $next = Mappers::getAdapter($next, $this->mapperMode);
+        }
+        
+        return ChainOfMappers::create($this, $next);
+    }
+    
+    final public function getMode(): int
+    {
+        return $this->mapperMode;
     }
 }

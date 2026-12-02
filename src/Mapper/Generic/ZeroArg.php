@@ -14,10 +14,35 @@ final class ZeroArg extends GenericMapper
         return ($this->callable)();
     }
     
-    protected function buildValueMapper(iterable $stream): iterable
+    /**
+     * @inheritDoc
+     */
+    public function mapKey($key, $value = null)
     {
-        foreach ($stream as $key => $value) {
+        return ($this->callable)();
+    }
+    
+    protected function buildValueToValueMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $key => $_) {
             yield $key => ($this->callable)();
         }
+    }
+    
+    protected function buildValueToKeyMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $value) {
+            yield ($this->callable)() => $value;
+        }
+    }
+    
+    protected function buildKeyToKeyMapper(iterable $stream): iterable
+    {
+        return $this->buildValueToKeyMapper($stream);
+    }
+    
+    protected function buildKeyToValueMapper(iterable $stream): iterable
+    {
+        return $this->buildValueToValueMapper($stream);
     }
 }

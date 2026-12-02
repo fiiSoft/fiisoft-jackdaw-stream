@@ -3,9 +3,10 @@
 namespace FiiSoft\Jackdaw\Mapper;
 
 use FiiSoft\Jackdaw\Internal\Helper;
-use FiiSoft\Jackdaw\Mapper\Internal\StateMapper;
+use FiiSoft\Jackdaw\Mapper\Internal\BaseMapper;
+use FiiSoft\Jackdaw\Mapper\Internal\Descriptor\CanReplaceSimpleCopy;
 
-final class FieldValue extends StateMapper
+final class FieldValue extends BaseMapper implements CanReplaceSimpleCopy
 {
     /** @var string|int */
     private $field;
@@ -26,10 +27,25 @@ final class FieldValue extends StateMapper
         return $value[$this->field];
     }
     
-    protected function buildValueMapper(iterable $stream): iterable
+    /**
+     * @inheritDoc
+     */
+    public function mapKey($key, $value = null)
+    {
+        return $key[$this->field];
+    }
+    
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $value) {
             yield $key => $value[$this->field];
+        }
+    }
+    
+    protected function buildValueToKeyMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $value) {
+            yield $value[$this->field] => $value;
         }
     }
     
@@ -41,5 +57,12 @@ final class FieldValue extends StateMapper
         }
         
         return false;
+    }
+    
+    public function equals(Mapper $other): bool
+    {
+        return $other === $this || $other instanceof $this
+            && $other->mapperMode === $this->mapperMode
+            && $other->field === $this->field;
     }
 }

@@ -10,20 +10,23 @@ use FiiSoft\Jackdaw\Filter\{FilterReady, Filters};
 use FiiSoft\Jackdaw\Internal\{Check, ForkCollaborator};
 use FiiSoft\Jackdaw\Mapper\{MapperReady, Mappers};
 use FiiSoft\Jackdaw\Memo\MemoWriter;
-use FiiSoft\Jackdaw\Operation\Collecting\{Cache, Categorize, Fork, ForkMatch, Gather, Reverse, Segregate, Sort,
-    SortLimited, Tail};
+use FiiSoft\Jackdaw\Operation\Collecting\{Cache, Categorize, Fork, ForkMatch, Gather, Reverse\ReverseArray,
+    Reverse\ReverseFull, Reverse\ReverseValues, Segregate, Shuffle\ShuffleArray, Shuffle\ShuffleValues, Sort,
+    SortLimited, Tail, UniqueLast};
 use FiiSoft\Jackdaw\Operation\Filtering\{EveryNth, Extrema, FilterBy, FilterOp, FilterUntil, FilterWhen, FilterWhile,
     Increasing, Maxima, Omit, OmitBy, OmitReps, OmitWhen, Skip, SkipNth, SkipUntil, SkipWhile, Unique, Uptrends};
 use FiiSoft\Jackdaw\Operation\LastOperation;
-use FiiSoft\Jackdaw\Operation\Mapping\{AccumulateSeparate\Accumulate, AccumulateSeparate\Separate, Aggregate, Chunk,
-    ChunkBy, Classify, Flat, Flip, Map, MapBy, MapFieldWhen, MapKey, MapKeyValue, MapWhen, MapWhileUntil\MapUntil,
-    MapWhileUntil\MapWhile, Reindex, Scan, Tokenize, Tuple, UnpackTuple, Window, Zip};
+use FiiSoft\Jackdaw\Operation\Mapping\{AccumulateSeparate\Accumulate, AccumulateSeparate\Separate, Aggregate, Chop,
+    Chunk, ChunkBy, Classify, CopyTo\CopyKeyToValue, CopyTo\CopyValueToKey, Flat, Flip, Map\MapKeyToKey,
+    Map\MapKeyToValue, Map\MapToKey, Map\MapValueToKey, Map\MapValueToValue, MapBy, MapFieldWhen, MapKeyValue, MapWhen,
+    MapWhileUntil\MapUntil, MapWhileUntil\MapWhile, Reindex, Scan, Tokenize, Tuple, UnpackTuple, Window, Zip};
 use FiiSoft\Jackdaw\Operation\Operation;
 use FiiSoft\Jackdaw\Operation\Sending\{CollectIn, CollectKeysIn, CountIn, Dispatch, Feed, FeedMany, Remember, RouteMany,
     RouteOne, SendTo, SendToMany, SendToMax, SendWhen, SendWhileUntil\SendUntil, SendWhileUntil\SendWhile, StoreIn,
     Unzip};
 use FiiSoft\Jackdaw\Operation\Special\{Assert, CollectInArray, IterateOver, Limit, ReadMany, ReadNext,
-    ReadWhileUntil\ReadUntil, ReadWhileUntil\ReadWhile, Shuffle, WhileUntil\UntilTrue, WhileUntil\WhileTrue};
+    ReadWhileUntil\ReadUntil, ReadWhileUntil\ReadWhile, ReverseChunks, Shuffle\ShuffleItems, WhileUntil\UntilTrue,
+    WhileUntil\WhileTrue};
 use FiiSoft\Jackdaw\Operation\Terminating\{Collect, CollectKeys, Count, FinalOperation, Find, First, Fold, GroupBy, Has,
     HasEvery, HasOnly, IsEmpty, Last, Reduce};
 use FiiSoft\Jackdaw\Producer\ProducerReady;
@@ -39,7 +42,7 @@ final class Operations
     }
     
     /**
-     * @param IntProvider|callable|int $offset
+     * @param IntProvider|\Traversable<int>|iterable<int>|callable|int $offset
      */
     public static function skip($offset): Operation
     {
@@ -153,18 +156,52 @@ final class Operations
         return new OmitReps($comparison);
     }
     
+    public static function copyKeyToValue(): Operation
+    {
+        return new CopyKeyToValue();
+    }
+    
+    public static function copyValueToKey(): Operation
+    {
+        return new CopyValueToKey();
+    }
+    
     /**
-     * @param MapperReady|callable|iterable|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
      */
     public static function map($mapper): Operation
     {
-        return new Map($mapper);
+        return new MapValueToValue($mapper);
+    }
+    
+    /**
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
+     */
+    public static function mapKey($mapper): MapToKey
+    {
+        return new MapValueToKey($mapper);
+    }
+    
+    /**
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
+     */
+    public static function key($mapper): Operation
+    {
+        return new MapKeyToKey($mapper);
+    }
+    
+    /**
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
+     */
+    public static function keyToValue($mapper): Operation
+    {
+        return new MapKeyToValue($mapper);
     }
     
     /**
      * @param FilterReady|callable|array<string|int, mixed>|scalar $condition
-     * @param MapperReady|callable|iterable|mixed $mapper
-     * @param MapperReady|callable|iterable|mixed|null $elseMapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed|null $elseMapper
      */
     public static function mapWhen($condition, $mapper, $elseMapper = null): Operation
     {
@@ -174,8 +211,8 @@ final class Operations
     /**
      * @param string|int $field
      * @param FilterReady|callable|array<string|int, mixed>|scalar $condition
-     * @param MapperReady|callable|iterable|mixed $mapper
-     * @param MapperReady|callable|iterable|mixed|null $elseMapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed|null $elseMapper
      */
     public static function mapFieldWhen($field, $condition, $mapper, $elseMapper = null): Operation
     {
@@ -184,7 +221,7 @@ final class Operations
     
     /**
      * @param FilterReady|callable|array<string|int, mixed>|scalar $condition
-     * @param MapperReady|callable|iterable|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
      */
     public static function mapWhile($condition, $mapper): Operation
     {
@@ -193,7 +230,7 @@ final class Operations
     
     /**
      * @param FilterReady|callable|array<string|int, mixed>|scalar $condition
-     * @param MapperReady|callable|iterable|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
      */
     public static function mapUntil($condition, $mapper): Operation
     {
@@ -202,7 +239,7 @@ final class Operations
     
     /**
      * @param DiscriminatorReady|callable|array<string|int> $discriminator
-     * @param array<string|int, MapperReady|callable|iterable|mixed> $mappers
+     * @param array<string|int, MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed> $mappers
      */
     public static function mapBy($discriminator, array $mappers): Operation
     {
@@ -220,14 +257,6 @@ final class Operations
     public static function classify($discriminator): Operation
     {
         return new Classify($discriminator);
-    }
-    
-    /**
-     * @param MapperReady|callable|iterable|mixed $mapper
-     */
-    public static function mapKey($mapper): MapKey
-    {
-        return new MapKey($mapper);
     }
     
     public static function mapKeyValue(callable $keyValueMapper): Operation
@@ -335,6 +364,14 @@ final class Operations
     }
     
     /**
+     * @param ComparatorReady|callable|null $comparison
+     */
+    public static function uniqueLast($comparison = null): Operation
+    {
+        return new UniqueLast($comparison);
+    }
+    
+    /**
      * @param ComparatorReady|callable|null $sorting
      */
     public static function sort($sorting = null): Operation
@@ -352,12 +389,40 @@ final class Operations
     
     public static function reverse(): Operation
     {
-        return new Reverse();
+        return new ReverseFull();
+    }
+    
+    public static function reverseArray(): Operation
+    {
+        return new ReverseArray();
+    }
+    
+    public static function reverseValues(bool $reindex = false): ReverseValues
+    {
+        return new ReverseValues($reindex);
+    }
+    
+    /**
+     * @param IntProvider|\Traversable<int>|iterable<int>|callable|int $chunkSize cannot be less than 1
+     */
+    public static function reverseChunks($chunkSize, bool $reindexChunks = false): Operation
+    {
+        return ReverseChunks::create(IntNum::getAdapter($chunkSize), $reindexChunks);
     }
     
     public static function shuffle(?int $chunkSize = null): Operation
     {
-        return Shuffle::create($chunkSize);
+        return ShuffleItems::create($chunkSize);
+    }
+    
+    public static function shuffleArray(): Operation
+    {
+        return new ShuffleArray();
+    }
+    
+    public static function shuffleValues(): Operation
+    {
+        return new ShuffleValues();
     }
     
     public static function reindex(int $start = 0, int $step = 1): Operation
@@ -437,6 +502,14 @@ final class Operations
     public static function tokenize(string $tokens = ' '): Operation
     {
         return new Tokenize($tokens);
+    }
+    
+    /**
+     * @param IntProvider|\Traversable<int>|iterable<int>|callable|int $length
+     */
+    public static function chop($length, bool $reindex = true): Operation
+    {
+        return Chop::create(IntNum::getAdapter($length), $reindex);
     }
     
     public static function flat(int $level = 0): Flat

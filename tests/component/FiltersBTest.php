@@ -11,8 +11,7 @@ use FiiSoft\Jackdaw\Filter\Logic\OpOR\FilterORBoth;
 use FiiSoft\Jackdaw\Filter\Logic\OpOR\Optim\TwoArgsOR;
 use FiiSoft\Jackdaw\Filter\Time\Day;
 use FiiSoft\Jackdaw\Internal\Check;
-use FiiSoft\Jackdaw\Memo\Inspector\SequenceIsEmpty;
-use FiiSoft\Jackdaw\Memo\Inspector\SequenceIsFull;
+use FiiSoft\Jackdaw\Memo\Inspector\Inspectors;
 use FiiSoft\Jackdaw\Memo\Memo;
 use FiiSoft\Jackdaw\ValueRef\IntNum;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -1347,8 +1346,8 @@ final class FiltersBTest extends TestCase
     {
         $sequence = Memo::sequence(1);
         
-        $isEmpty = Filters::getAdapter($sequence->inspect(new SequenceIsEmpty()));
-        $isFull = Filters::getAdapter($sequence->inspect(new SequenceIsFull()));
+        $isEmpty = Filters::getAdapter($sequence->inspect(Inspectors::isEmpty()));
+        $isFull = Filters::getAdapter($sequence->inspect(Inspectors::isFull()));
         
         self::assertTrue($isEmpty->isAllowed('a', 'g'));
         self::assertFalse($isFull->isAllowed('a', 'g'));
@@ -1807,5 +1806,15 @@ final class FiltersBTest extends TestCase
         self::assertFalse($filter->not()->not()->is()->not()->not()->same('foo')->negate()->isAllowed('a'));
         self::assertTrue($filter->not()->not()->is()->not()->not()->same('foo')->negate()->negate()->isAllowed('a'));
         self::assertTrue($filter->not()->not()->is()->not()->not()->same('foo')->negate()->negate()->isAllowed('a'));
+    }
+    
+    public function test_alwaysTrue_returns_true(): void
+    {
+        self::assertTrue(Filters::alwaysTrue()->isAllowed(false, false));
+    }
+    
+    public function test_alwaysFalse_returns_true(): void
+    {
+        self::assertFalse(Filters::alwaysFalse()->isAllowed(true, true));
     }
 }

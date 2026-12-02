@@ -4,14 +4,15 @@ namespace FiiSoft\Jackdaw\Memo\Sequence\Matcher;
 
 use FiiSoft\Jackdaw\Matcher\MatchBy;
 use FiiSoft\Jackdaw\Matcher\Matcher;
+use FiiSoft\Jackdaw\Matcher\MatcherReady;
 use FiiSoft\Jackdaw\Memo\Adapter\Sequence\LimitedSequenceMemo;
 use FiiSoft\Jackdaw\Memo\Entry;
-use FiiSoft\Jackdaw\Memo\Sequence\BaseSequencePredicate;
 use FiiSoft\Jackdaw\Memo\SequenceMemo;
 use FiiSoft\Jackdaw\Memo\SequencePredicate;
 
-final class SequenceMatcherPredicate extends BaseSequencePredicate
+final class SequenceMatcherPredicate implements SequencePredicate
 {
+    private SequenceMemo $sequence;
     private Matcher $matcher;
     
     /** @var Entry[] */
@@ -24,12 +25,10 @@ final class SequenceMatcherPredicate extends BaseSequencePredicate
     
     /**
      * @param array<string|int, mixed> $pattern
-     * @param Matcher|callable|null $matcher
+     * @param MatcherReady|callable|null $matcher
      */
     public function __construct(SequenceMemo $sequence, array $pattern, $matcher = null)
     {
-        parent::__construct($sequence);
-        
         $this->matcher = MatchBy::getAdapter($matcher);
         $this->size = \count($pattern);
         
@@ -37,6 +36,7 @@ final class SequenceMatcherPredicate extends BaseSequencePredicate
             $this->pattern[] = new Entry($key, $value);
         }
         
+        $this->sequence = $sequence;
         if ($this->sequence instanceof LimitedSequenceMemo) {
             $this->sequence->register($this);
         }
@@ -123,7 +123,7 @@ final class SequenceMatcherPredicate extends BaseSequencePredicate
         if ($other === $this || $other instanceof self
             && $other->size === $this->size
             && $other->matcher->equals($this->matcher)
-            && parent::equals($other)
+            && $other->sequence === $this->sequence
         ) {
             for ($i = 0; $i < $this->size; ++$i) {
                 if (!$this->pattern[$i]->equals($other->pattern[$i])) {

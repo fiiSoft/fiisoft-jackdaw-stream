@@ -8,7 +8,7 @@ use FiiSoft\Jackdaw\Filter\Filters;
 use FiiSoft\Jackdaw\Filter\Time\Compare\Point\After;
 use FiiSoft\Jackdaw\Filter\Time\Compare\Point\Before;
 use FiiSoft\Jackdaw\Filter\Time\Compare\Point\From;
-use FiiSoft\Jackdaw\Filter\Time\Compare\Point\Is;
+use FiiSoft\Jackdaw\Filter\Time\Compare\Point\TimeIs;
 use FiiSoft\Jackdaw\Filter\Time\Compare\Point\IsNot;
 use FiiSoft\Jackdaw\Filter\Time\Compare\Point\Until;
 use FiiSoft\Jackdaw\Filter\Time\Compare\Range\Between;
@@ -36,7 +36,7 @@ final class TimeFilterFactory extends FilterFactory implements TimeFilterPicker
      */
     public function is($time): Filter
     {
-        return $this->get(TimeFilter::create($this->mode, new Is($time)));
+        return $this->get(TimeFilter::create($this->mode, new TimeIs($time)));
     }
     
     /**

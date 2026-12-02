@@ -5,6 +5,7 @@ namespace FiiSoft\Jackdaw\Matcher;
 use FiiSoft\Jackdaw\Exception\InvalidParamException;
 use FiiSoft\Jackdaw\Internal\Check;
 use FiiSoft\Jackdaw\Internal\Helper;
+use FiiSoft\Jackdaw\Matcher\Adapter\ExternalMatcherAdapter;
 use FiiSoft\Jackdaw\Matcher\Generic\Boolean\GenericBothMatcher;
 use FiiSoft\Jackdaw\Matcher\Generic\Boolean\GenericFullMatcher;
 use FiiSoft\Jackdaw\Matcher\Generic\Boolean\GenericKeyMatcher;
@@ -16,6 +17,7 @@ use FiiSoft\Jackdaw\Matcher\Generic\Integer\ComparativeValueMatcher;
 use FiiSoft\Jackdaw\Matcher\Simple\SimpleBothMatcher;
 use FiiSoft\Jackdaw\Matcher\Simple\SimpleKeyMatcher;
 use FiiSoft\Jackdaw\Matcher\Simple\SimpleValueMatcher;
+use FiiSoft\Jackdaw\Published\MatcherApi;
 
 final class MatchBy
 {
@@ -23,7 +25,7 @@ final class MatchBy
     private static array $cache = [];
     
     /**
-     * @param Matcher|callable|null $matcher callable must accept two or four arguments and return bool or int
+     * @param MatcherReady|callable|null $matcher callable must accept two or four arguments and return bool or int
      */
     public static function getAdapter($matcher = null): Matcher
     {
@@ -33,6 +35,10 @@ final class MatchBy
         
         if ($matcher instanceof Matcher) {
             return $matcher;
+        }
+        
+        if ($matcher instanceof MatcherApi) {
+            return new ExternalMatcherAdapter($matcher);
         }
         
         if (\is_callable($matcher)) {

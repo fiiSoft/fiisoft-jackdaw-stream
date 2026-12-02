@@ -76,4 +76,23 @@ final class CountUnique implements Reducer
     {
         return true;
     }
+    
+    public function equals(Reducer $other): bool
+    {
+        if ($other === $this) {
+            return true;
+        }
+        
+        if ($other instanceof $this) {
+            if ($other->discriminator === null && $this->discriminator === null) {
+                return true;
+            }
+            
+            return $other->discriminator !== null
+                && $this->discriminator !== null
+                && $other->discriminator->equals($this->discriminator);
+        }
+        
+        return false;
+    }
 }

@@ -22,7 +22,7 @@ final class MapBy extends BaseOperation
     
     /**
      * @param DiscriminatorReady|callable|array<string|int> $discriminator
-     * @param array<string|int, MapperReady|callable|iterable|mixed> $mappers
+     * @param array<string|int, MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed> $mappers
      */
     public function __construct($discriminator, array $mappers)
     {

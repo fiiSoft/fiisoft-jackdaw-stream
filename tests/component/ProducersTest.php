@@ -2,13 +2,20 @@
 
 namespace FiiSoft\Test\Jackdaw;
 
+use FiiSoft\Jackdaw\Consumer\Consumers;
 use FiiSoft\Jackdaw\Exception\InvalidParamException;
 use FiiSoft\Jackdaw\Filter\Filters;
 use FiiSoft\Jackdaw\Handler\OnError;
 use FiiSoft\Jackdaw\Internal\Check;
 use FiiSoft\Jackdaw\Internal\Helper;
 use FiiSoft\Jackdaw\Internal\Item;
+use FiiSoft\Jackdaw\Operation\Collecting\Reverse\ReverseArrayIterator;
+use FiiSoft\Jackdaw\Operation\Collecting\Reverse\ReverseValuesIterator;
 use FiiSoft\Jackdaw\Operation\Collecting\Segregate\Bucket;
+use FiiSoft\Jackdaw\Operation\Collecting\Segregate\BucketListIterator;
+use FiiSoft\Jackdaw\Operation\Internal\ItemBuffer\CircularBufferIterator;
+use FiiSoft\Jackdaw\Operation\Internal\ItemIterator\ItemsIterator;
+use FiiSoft\Jackdaw\Operation\Internal\ItemIterator\IterationSpec;
 use FiiSoft\Jackdaw\Producer\Generator\CombinedArrays;
 use FiiSoft\Jackdaw\Producer\Generator\CombinedGeneral;
 use FiiSoft\Jackdaw\Producer\Generator\Exception\GeneratorExceptionFactory;
@@ -16,10 +23,6 @@ use FiiSoft\Jackdaw\Producer\Generator\Flattener;
 use FiiSoft\Jackdaw\Producer\Generator\Uuid\Exception\UuidUnavailableException;
 use FiiSoft\Jackdaw\Producer\Generator\Uuid\UuidProvider;
 use FiiSoft\Jackdaw\Producer\Generator\Uuid\UuidVersion;
-use FiiSoft\Jackdaw\Operation\Collecting\Segregate\BucketListIterator;
-use FiiSoft\Jackdaw\Operation\Internal\ItemBuffer\CircularBufferIterator;
-use FiiSoft\Jackdaw\Producer\Internal\ForwardItemsIterator;
-use FiiSoft\Jackdaw\Producer\Internal\ReverseItemsIterator;
 use FiiSoft\Jackdaw\Producer\MultiProducer;
 use FiiSoft\Jackdaw\Producer\Producer;
 use FiiSoft\Jackdaw\Producer\Producers;
@@ -27,6 +30,7 @@ use FiiSoft\Jackdaw\Producer\Resource\PDOStatementAdapter;
 use FiiSoft\Jackdaw\Producer\Resource\TextFileReader;
 use FiiSoft\Jackdaw\Registry\Registry;
 use FiiSoft\Jackdaw\Stream;
+use FiiSoft\Jackdaw\ValueRef\IntNum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Ramsey\Uuid\UuidInterface as RamseyUuid;
@@ -348,7 +352,7 @@ final class ProducersTest extends TestCase
     
     public function test_Producer_can_create_Stream_to_iterate_over_values_produced_by_itself(): void
     {
-        self::assertSame('A,B,C', Producers::getAdapter(['a', 'b', 'c'])->stream()->map('\strtoupper')->toString());
+        self::assertSame('A,B,C', Producers::getAdapter(['a', 'b', 'c'])->stream()->map('\strtoupper')->toString(','));
     }
     
     public function test_reusable_Producer_can_crate_Stream_multiple_times(): void
@@ -467,13 +471,48 @@ final class ProducersTest extends TestCase
         self::assertGreaterThan(0, \iterator_count($cbi));
     }
     
-    public function test_ReverseItemsIterator_can_tell_if_is_empty(): void
+    public function test_ItemsIterator_forward(): void
     {
-        $rii = new ReverseItemsIterator([]);
-        self::assertSame(0, \iterator_count($rii));
+        $producer = ItemsIterator::normal();
+        self::assertSame(0, \iterator_count($producer));
         
-        $rii = new ReverseItemsIterator([new Item(0, 1)]);
-        self::assertGreaterThan(0, \iterator_count($rii));
+        $producer->with(self::items([3 => 'a', 1 => 'c']));
+        self::assertSame(2, \iterator_count($producer));
+        
+        $producer->with(self::items([3 => 'a', 1 => 'c']));
+        self::assertSame([3 => 'a', 1 => 'c'], \iterator_to_array($producer));
+    }
+    
+    public function test_ItemsIterator_reversed(): void
+    {
+        $producer = ItemsIterator::reversed();
+        self::assertSame(0, \iterator_count($producer));
+        
+        $producer->with(self::items([3 => 'a', 1 => 'c']));
+        self::assertSame(2, \iterator_count($producer));
+        
+        $producer->with(self::items([3 => 'a', 1 => 'c']));
+        self::assertSame([1 => 'c', 3 => 'a'], \iterator_to_array($producer));
+    }
+    
+    public function test_ItemsIterator_forward_skip_limit(): void
+    {
+        $producer = ItemsIterator::custom(
+            self::items([3 => 'a', 1 => 'c', 2 => 'b', 4 => 'd']),
+            new IterationSpec(false, 1, 2)
+        );
+        
+        self::assertSame([1 => 'c', 2 => 'b'], \iterator_to_array($producer));
+    }
+    
+    public function test_ItemsIterator_reversed_skip_limit(): void
+    {
+        $producer = ItemsIterator::custom(
+            self::items([3 => 'a', 1 => 'c', 2 => 'b', 4 => 'd']),
+            new IterationSpec(true, 1, 2)
+        );
+        
+        self::assertSame([2 => 'b', 1 => 'c'], \iterator_to_array($producer));
     }
     
     public function test_MultiProducer_can_merge_other_MultiProducer(): void
@@ -691,33 +730,6 @@ final class ProducersTest extends TestCase
         self::assertSame([$producer1, $producer2], $push->getProducers());
     }
     
-    public function test_ForwardItemsIterator(): void
-    {
-        $producer = new ForwardItemsIterator();
-        self::assertSame(0, \iterator_count($producer));
-
-        $producer->with([new Item(3, 'a'), new Item(1, 'c')]);
-        self::assertSame(2, \iterator_count($producer));
-    }
-    
-    public function test_ReverseItemsIterator_can_reindex_keys(): void
-    {
-        //given
-        $items = self::items([
-            3 => 'a',
-            2 => 'b',
-            4 => 'c',
-            1 => 'b',
-            0 => 'a',
-        ]);
-        
-        //when
-        $producer = new ReverseItemsIterator($items, true);
-        
-        //then
-        self::assertSame(['a', 'b', 'c', 'b', 'a'], $producer->stream()->toArrayAssoc());
-    }
-    
     public function test_BucketListIterator_empty(): void
     {
         self::assertSame(0, \iterator_count(new BucketListIterator([])));
@@ -913,6 +925,18 @@ final class ProducersTest extends TestCase
         self::assertSame([1 => 'a', 3 => 'b', 5 => 'c'], \iterator_to_array(Producers::getAdapter($producer)));
     }
     
+    /**
+     * @dataProvider getDataForTestIterateProducer
+     */
+    #[DataProvider('getDataForTestIterateProducer')]
+    public function test_iterate_producer_alternative($producer): void
+    {
+        self::assertSame(
+            [1 => 'a', 3 => 'b', 5 => 'c'],
+            Producers::getAdapter($producer)->stream()->onError(OnError::skip())->toArrayAssoc()
+        );
+    }
+    
     public static function getDataForTestIterateProducer(): \Generator
     {
         $data = [1 => 'a', 3 => 'b', 5 => 'c'];
@@ -933,17 +957,19 @@ final class ProducersTest extends TestCase
             )
         ];
 
-        yield 'ForwardItemsIterator' => [new ForwardItemsIterator(self::items($data))];
+        yield 'ItemsIterator_forward' => [ItemsIterator::normal(self::items($data))];
 
         yield 'QueueProducer' => [Producers::queue()->append('a', 1)->append('b', 3)->append('c', 5)];
-
-        yield 'ReverseItemsIterator' => [new ReverseItemsIterator(\array_reverse(self::items($data)))];
+        
+        yield 'ReverseArrayIterator' => [new ReverseArrayIterator(\array_reverse($data, true))];
+        
+        yield 'ItemsIterator_reverse' => [ItemsIterator::reversed(\array_reverse(self::items($data)))];
         
         yield 'MultiProducer' => [
             Producers::multiSourced(
                 Producers::queue()->append('a', 1),
                 Producers::combinedFrom([3], ['b']),
-                [5 => 'c']
+                new ReverseArrayIterator([5 => 'c']),
             )
         ];
         
@@ -1262,81 +1288,6 @@ final class ProducersTest extends TestCase
         ];
     }
     
-    public function test_ReverseItemsIterator_can_reindex_keys_with_onerror_handler(): void
-    {
-        //given
-        $items = self::items([
-            3 => 'a',
-            2 => 'b',
-            4 => 'c',
-            1 => 'b',
-            0 => 'a',
-        ]);
-        
-        //when
-        $producer = new ReverseItemsIterator($items, true);
-        
-        //then
-        self::assertSame(['a', 'b', 'c', 'b', 'a'], $producer->stream()->onError(OnError::skip())->toArrayAssoc());
-    }
-    
-    /**
-     * @dataProvider getDataForTestIterateProducerWithOnErrorHandler
-     */
-    #[DataProvider('getDataForTestIterateProducerWithOnErrorHandler')]
-    public function test_iterate_producer_with_onerror_handler($producer): void
-    {
-        self::assertSame(
-            [1 => 'a', 3 => 'b', 5 => 'c'],
-            Producers::getAdapter($producer)->stream()->onError(OnError::skip())->toArrayAssoc()
-        );
-    }
-    
-    public static function getDataForTestIterateProducerWithOnErrorHandler(): \Generator
-    {
-        $data = [1 => 'a', 3 => 'b', 5 => 'c'];
-        
-        yield 'ArrayAdapter' => [$data];
-        yield 'ArrayIteratorAdapter' => [new \ArrayIterator($data)];
-        
-        yield 'CircularBufferIterator' => [
-            new CircularBufferIterator(self::items([5 => 'c', 1 => 'a', 3 => 'b']), 3, 1)
-        ];
-        
-        yield 'CombinedArrays' => [Producers::combinedFrom([1, 3, 5], ['a', 'b', 'c'])];
-        
-        yield 'CombinedGeneral' => [
-            Producers::combinedFrom(
-                Producers::sequentialInt(1, 2),
-                Producers::tokenizer(' ', 'a b c')
-            )
-        ];
-        
-        yield 'ForwardItemsIterator' => [new ForwardItemsIterator(self::items($data))];
-        
-        yield 'QueueProducer' => [Producers::queue()->append('a', 1)->append('b', 3)->append('c', 5)];
-        
-        yield 'ReverseItemsIterator' => [new ReverseItemsIterator(\array_reverse(self::items($data)))];
-        
-        yield 'MultiProducer' => [
-            Producers::multiSourced(
-                Producers::queue()->append('a', 1),
-                Producers::combinedFrom([3], ['b']),
-                [5 => 'c']
-            )
-        ];
-        
-        yield 'CallableAdapter' => [
-            Producers::getAdapter(static function () use ($data) {
-                yield from $data;
-            })
-        ];
-        
-        yield 'Flattener' => [Producers::flattener([1 => 'a', [3 => 'b', [5 => 'c']]])];
-        
-        yield 'ResultCasterAdapter' => [Producers::getAdapter(Stream::from($data)->collect())];
-    }
-    
     public function test_iterate_second_time_on_closed_resource_producer_do_nothing(): void
     {
         $producer = Producers::resource(\fopen(__FILE__, 'rb'), true);
@@ -1344,6 +1295,98 @@ final class ProducersTest extends TestCase
         self::assertGreaterThanOrEqual(__LINE__, $producer->stream()->count()->get());
         
         self::assertSame(0, Stream::from($producer)->onError(OnError::skip())->count()->get());
+    }
+    
+    public function test_ReverseArrayIterator_empty(): void
+    {
+        self::assertSame(0, \iterator_count(new ReverseArrayIterator([])));
+    }
+    
+    public function test_ReverseValuesIterator_empty(): void
+    {
+        self::assertSame(0, \iterator_count(new ReverseValuesIterator([])));
+    }
+    
+    public function test_ReverseArrayIterator_preserve_keys(): void
+    {
+        self::assertSame(
+            [5 => 'c', 4 => 'b', 3 => 'a'],
+            \iterator_to_array(new ReverseArrayIterator([3 => 'a', 'b', 'c']))
+        );
+    }
+    
+    public function test_ReverseArrayIterator_reindex(): void
+    {
+        self::assertSame(
+            [0 => 'c', 1 => 'b', 2 => 'a'],
+            \iterator_to_array(new ReverseArrayIterator([3 => 'a', 'b', 'c'], true))
+        );
+    }
+    
+    public function test_ReverseValuesIterator_preserve_keys(): void
+    {
+        self::assertSame(
+            [3 => 'd', 2 => 'c', 1 => 'b', 0 => 'a'],
+            \iterator_to_array(new ReverseValuesIterator(['a', 'b', 'c', 'd']))
+        );
+    }
+    
+    public function test_ReverseValuesIterator_reindex(): void
+    {
+        self::assertSame(
+            ['d', 'c', 'b', 'a'],
+            \iterator_to_array(new ReverseValuesIterator(['a', 'b', 'c', 'd'], true))
+        );
+    }
+    
+    public function test_chopper_constant_length(): void
+    {
+        self::assertSame(['idfue', 'jshda', 'sld'], \iterator_to_array(Producers::chopper('idfuejshdasld', 5)));
+    }
+    
+    public function test_chopper_volatile_length(): void
+    {
+        $length = 1;
+        $chopper = Producers::chopper('idfuejshdasld', IntNum::readFrom($length));
+        
+        self::assertSame(
+            ['i', 'df', 'uej', 'shda', 'sld'],
+            $chopper->stream()->call(Consumers::changeIntBy($length, 1))->toArray()
+        );
+    }
+    
+    public function test_chopper_throws_exception_when_length_is_less_than_one(): void
+    {
+        $this->expectExceptionObject(InvalidParamException::describe('length', 0));
+        
+        Producers::chopper('', 0);
+    }
+    
+    public function test_chopper_can_be_restarted_with_another_string_and_keep_indexing_by_default(): void
+    {
+        $chopper = Producers::chopper('idfuejshdasld', 5);
+        \iterator_to_array($chopper);
+        
+        self::assertSame(
+            [3 => 'aannv', 'vkkdd', 'llsso', 'o'],
+            \iterator_to_array($chopper->restartWith('aannvvkkddllssoo'))
+        );
+    }
+    
+    public function test_chopper_can_be_restarted_with_another_string_and_indexing_can_be_reset_too(): void
+    {
+        $chopper = Producers::chopper('idfuejshdasld', 5);
+        \iterator_to_array($chopper);
+        
+        self::assertSame(
+            ['aannv', 'vkkdd', 'llsso', 'o'],
+            \iterator_to_array($chopper->restartWith('aannvvkkddllssoo', true))
+        );
+    }
+    
+    public function test_chopper_with_empty_source_produces_nothing(): void
+    {
+        self::assertSame([], \iterator_to_array(Producers::chopper('', 5)));
     }
     
     private static function decrementInterval(string $format): \DateInterval

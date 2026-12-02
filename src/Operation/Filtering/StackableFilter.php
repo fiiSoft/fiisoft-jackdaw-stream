@@ -7,8 +7,9 @@ use FiiSoft\Jackdaw\Filter\FilterReady;
 use FiiSoft\Jackdaw\Filter\Filters;
 use FiiSoft\Jackdaw\Operation\Filtering\FilterData\FilterConditionalData;
 use FiiSoft\Jackdaw\Operation\Internal\BaseOperation;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\IsRegularFilter;
 
-abstract class StackableFilter extends BaseOperation
+abstract class StackableFilter extends BaseOperation implements IsRegularFilter
 {
     protected Filter $filter;
     

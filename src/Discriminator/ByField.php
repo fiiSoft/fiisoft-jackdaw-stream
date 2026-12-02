@@ -27,4 +27,11 @@ final class ByField implements Discriminator
     {
         return $value[$this->field] ?? $this->orElse;
     }
+    
+    public function equals(Discriminator $other): bool
+    {
+        return $other === $this || $other instanceof $this
+            && $other->field === $this->field
+            && $other->orElse === $this->orElse;
+    }
 }

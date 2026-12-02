@@ -5,9 +5,10 @@ namespace FiiSoft\Jackdaw\Operation\Mapping;
 use FiiSoft\Jackdaw\Filter\Filter;
 use FiiSoft\Jackdaw\Internal\Signal;
 use FiiSoft\Jackdaw\Operation\Internal\BaseOperation;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\ResetsKeys;
 use FiiSoft\Jackdaw\Operation\Internal\Reindexable;
 
-abstract class AccumulateSeparate extends BaseOperation implements Reindexable
+abstract class AccumulateSeparate extends BaseOperation implements Reindexable, ResetsKeys
 {
     protected Filter $filter;
     

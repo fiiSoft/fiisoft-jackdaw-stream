@@ -7,9 +7,10 @@ use FiiSoft\Jackdaw\Internal\Signal;
 use FiiSoft\Jackdaw\Operation\Collecting\Fork\BaseFork;
 use FiiSoft\Jackdaw\Operation\Collecting\Fork\ForkHandler;
 use FiiSoft\Jackdaw\Operation\Collecting\Fork\ForkHandlerFactory;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\CollectsItems;
 use FiiSoft\Jackdaw\Operation\Internal\ForkReady;
 
-final class Fork extends BaseFork
+final class Fork extends BaseFork implements CollectsItems
 {
     private ForkHandler $prototype;
     

@@ -41,12 +41,12 @@ final class StreamBTest extends TestCase
         $this->performTest003(false);
     }
     
-    public function test_omitBy_with_onerror_handler(): void
+    public function test_omitBy_alternative(): void
     {
         $this->performTest003(true);
     }
     
-    private function performTest003(bool $onError): void
+    private function performTest003(bool $alternative): void
     {
         $rowset = [
             ['id' => 2, 'name' => 'Sue', 'age' => 22],
@@ -58,7 +58,7 @@ final class StreamBTest extends TestCase
         
         $stream = Stream::from($rowset)->omitBy('age', Filters::lessThan(18))->extract('id');
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -1936,7 +1936,7 @@ final class StreamBTest extends TestCase
         self::assertSame([['foo' => 1, 'bar' => 'ouch']], $result);
     }
     
-    public function test_filter_by_filterMany_with_onerror_handler(): void
+    public function test_filter_by_filterMany_alternative(): void
     {
         $data = [5, 'foo', 2, 'aaron', 'anna', 3];
         

@@ -5,10 +5,11 @@ namespace FiiSoft\Jackdaw\Discriminator;
 use FiiSoft\Jackdaw\Discriminator\EvenOdd\BothEvenOdd;
 use FiiSoft\Jackdaw\Discriminator\EvenOdd\KeyEvenOdd;
 use FiiSoft\Jackdaw\Discriminator\EvenOdd\ValueEvenOdd;
+use FiiSoft\Jackdaw\Discriminator\Internal\StatelessDiscriminator;
 use FiiSoft\Jackdaw\Internal\Check;
 use FiiSoft\Jackdaw\Internal\Mode;
 
-abstract class EvenOdd implements Discriminator
+abstract class EvenOdd extends StatelessDiscriminator
 {
     final public static function create(int $mode): self
     {

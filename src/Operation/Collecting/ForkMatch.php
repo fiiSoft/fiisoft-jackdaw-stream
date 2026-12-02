@@ -8,9 +8,10 @@ use FiiSoft\Jackdaw\Operation\Collecting\Fork\BaseFork;
 use FiiSoft\Jackdaw\Operation\Collecting\Fork\ForkHandler;
 use FiiSoft\Jackdaw\Operation\Collecting\Fork\ForkHandlerFactory;
 use FiiSoft\Jackdaw\Operation\Exception\OperationExceptionFactory;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\CollectsItems;
 use FiiSoft\Jackdaw\Operation\Internal\ForkReady;
 
-final class ForkMatch extends BaseFork
+final class ForkMatch extends BaseFork implements CollectsItems
 {
     private ?ForkHandler $prototype = null;
     

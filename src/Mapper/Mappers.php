@@ -5,9 +5,11 @@ namespace FiiSoft\Jackdaw\Mapper;
 use FiiSoft\Jackdaw\Discriminator\Discriminator;
 use FiiSoft\Jackdaw\Exception\InvalidParamException;
 use FiiSoft\Jackdaw\Filter\Filter;
+use FiiSoft\Jackdaw\Filter\FilterReady;
 use FiiSoft\Jackdaw\Mapper\Adapter\DiscriminatorAdapter;
+use FiiSoft\Jackdaw\Mapper\Adapter\ExternalMapperAdapter;
 use FiiSoft\Jackdaw\Mapper\Adapter\FilterAdapter;
-use FiiSoft\Jackdaw\Mapper\Adapter\GeneratorAdapter;
+use FiiSoft\Jackdaw\Mapper\Adapter\IteratorAdapter;
 use FiiSoft\Jackdaw\Mapper\Adapter\MemoReaderAdapter;
 use FiiSoft\Jackdaw\Mapper\Adapter\ReducerAdapter;
 use FiiSoft\Jackdaw\Mapper\Adapter\SequenceMemoAdapter;
@@ -17,65 +19,49 @@ use FiiSoft\Jackdaw\Mapper\Cast\ToFloat;
 use FiiSoft\Jackdaw\Mapper\Cast\ToInt;
 use FiiSoft\Jackdaw\Mapper\Cast\ToString;
 use FiiSoft\Jackdaw\Mapper\Cast\ToTime;
-use FiiSoft\Jackdaw\Mapper\Internal\MultiMapper;
 use FiiSoft\Jackdaw\Mapper\ReindexKeys\ReindexKeysComplex;
 use FiiSoft\Jackdaw\Mapper\ReindexKeys\ReindexKeysSimple;
 use FiiSoft\Jackdaw\Memo\MemoReader;
 use FiiSoft\Jackdaw\Memo\SequenceMemo;
+use FiiSoft\Jackdaw\Published\MapperApi;
 use FiiSoft\Jackdaw\Reducer\Reducer;
 
 final class Mappers
 {
     /**
-     * @param MapperReady|callable|iterable|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
      */
-    public static function getAdapter($mapper): Mapper
+    public static function getAdapter($mapper, int $inMapperMode = MapperMode::VALUE_TO_VALUE): Mapper
+    {
+        return self::createAdapter($mapper)->inMode($inMapperMode);
+    }
+    
+    /**
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
+     */
+    private static function createAdapter($mapper): Mapper
     {
         if ($mapper instanceof Mapper) {
             return $mapper;
         }
-    
+        
         if (\is_callable($mapper)) {
             if (\is_string($mapper)) {
-                switch ($mapper) {
-                    case 'intval':
-                    case '\intval':
-                        return self::toInt();
-                    case 'strval':
-                    case '\strval':
-                        return self::toString();
-                    case 'floatval':
-                    case '\floatval':
-                        return self::toFloat();
-                    case 'boolval':
-                    case '\boolval':
-                        return self::toBool();
-                    case 'implode':
-                    case '\implode':
-                        return self::concat();
-                    case 'explode':
-                    case '\explode':
-                        return self::split();
-                    case 'array_reverse':
-                    case '\array_reverse':
-                        return self::reverse();
-                    case 'json_encode':
-                    case '\json_encode':
-                        return self::jsonEncode();
-                    case 'json_decode':
-                    case '\json_decode':
-                        return self::jsonDecode();
-                    case 'trim':
-                    case '\trim':
-                        return self::trim();
-                    case 'shuffle':
-                    case '\shuffle':
-                    case 'str_shuffle':
-                    case '\str_shuffle':
-                        return self::shuffle();
-                    case '\array_values':
-                    case 'array_values':
-                        return self::reindexKeys();
+                switch (\ltrim($mapper, '\\')) {
+                    case 'intval': return self::toInt();
+                    case 'strval': return self::toString();
+                    case 'floatval':return self::toFloat();
+                    case 'boolval':return self::toBool();
+                    case 'implode':return self::concat();
+                    case 'explode':return self::split();
+                    case 'json_encode':return self::jsonEncode();
+                    case 'json_decode':return self::jsonDecode();
+                    case 'trim':return self::trim();
+                    case 'array_values': return self::reindexKeys();
+                    case 'array_reverse':return self::arrayReverse();
+                    case 'strrev':return self::stringReverse();
+                    case 'shuffle': return self::arrayShuffle();
+                    case 'str_shuffle': return self::stringShuffle();
                     default:
                         //noop
                 }
@@ -83,11 +69,11 @@ final class Mappers
             
             return GenericMapper::create($mapper);
         }
-    
+        
         if ($mapper instanceof Reducer) {
             return new ReducerAdapter($mapper);
         }
-    
+        
         if ($mapper instanceof Filter) {
             return new FilterAdapter($mapper);
         }
@@ -104,14 +90,22 @@ final class Mappers
             return new DiscriminatorAdapter($mapper);
         }
         
-        if ($mapper instanceof \Traversable) {
-            return new GeneratorAdapter((static function () use ($mapper): \Generator {
+        if ($mapper instanceof MapperApi) {
+            return new ExternalMapperAdapter($mapper);
+        }
+        
+        if ($mapper instanceof \Iterator) {
+            return new IteratorAdapter($mapper);
+        }
+        
+        if ($mapper instanceof \IteratorAggregate) {
+            return new IteratorAdapter((static function () use ($mapper): \Generator {
                 yield from $mapper;
             })());
         }
         
         if (\is_array($mapper)) {
-            return new MultiMapper($mapper);
+            return self::multiMap($mapper);
         }
         
         return self::simple($mapper);
@@ -150,6 +144,8 @@ final class Mappers
     }
     
     /**
+     * It produces \DateTimeImmutable objects.
+     *
      * @param array<string|int>|string|int|null $fields
      * @param \DateTimeZone|string|null $inTimeZone
      */
@@ -163,13 +159,16 @@ final class Mappers
         return new ToArray($appendKey);
     }
     
+    /**
+     * Wrapper for \implode().
+     */
     public static function concat(string $separator = ''): Mapper
     {
         return new Concat($separator);
     }
     
     /**
-     * It works with strings and produces arrays. Internally, it's a wrapper for \explode().
+     * It works with strings and produces arrays. Wrapper for \explode().
      */
     public static function split(string $separator = ' '): Mapper
     {
@@ -177,7 +176,7 @@ final class Mappers
     }
     
     /**
-     * It works with strings and produces strings. Internally, it's a wrapper for \str_replace().
+     * It works with strings and produces strings. Wrapper for \str_replace().
      *
      * @param string[]|string $search
      * @param string[]|string $replace
@@ -190,7 +189,8 @@ final class Mappers
     /**
      * It works with arrays, strings and \Traversable objects.
      * For strings, it mixes order of chars in string using \str_shuffle().
-     * For arrays and traversables, it mixes order of values in array using \shuffle() function.
+     * For arrays and traversables, it mixes order of values in array using \shuffle() function,
+     * so oryginal keys of arrays are lost.
      */
     public static function shuffle(): Mapper
     {
@@ -198,11 +198,44 @@ final class Mappers
     }
     
     /**
-     * It works with strings and arrays and reverses order of chars and elements respectively.
+     * Wrapper for \str_shuffle()
+     */
+    public static function stringShuffle(): Mapper
+    {
+        return new ShuffleString();
+    }
+    
+    /**
+     * Shuffles array values and preserves all their keys.
+     */
+    public static function arrayShuffle(): Mapper
+    {
+        return new ShuffleArray();
+    }
+    
+    /**
+     * It works with strings (by \strrev()) and arrays (by \array_reverse()) and reverses order
+     * of chars and elements respectively (keys of reversed arrays are preserved).
      */
     public static function reverse(): Mapper
     {
         return new Reverse();
+    }
+    
+    /**
+     * Wrapper for \strrev()
+     */
+    public static function stringReverse(): Mapper
+    {
+        return new ReverseString();
+    }
+    
+    /**
+     * Wrapper for \array_reverse(?, true)
+     */
+    public static function arrayReverse(): Mapper
+    {
+        return new ReverseArray();
     }
     
     /**
@@ -215,8 +248,16 @@ final class Mappers
     }
     
     /**
+     * @param FilterReady|callable|array<string|int, mixed>|scalar $filter
+     */
+    public static function extractWhen($filter, ?int $mode = null): Mapper
+    {
+        return new ConditionalExtract($filter, $mode);
+    }
+    
+    /**
      * @param string|int $field
-     * @param MapperReady|callable|iterable|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
      */
     public static function append($field, $mapper): Mapper
     {
@@ -225,7 +266,7 @@ final class Mappers
     
     /**
      * @param string|int $field
-     * @param MapperReady|callable|iterable|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
      */
     public static function complete($field, $mapper): Mapper
     {
@@ -246,6 +287,14 @@ final class Mappers
     public static function remove($fields): Mapper
     {
         return new Remove($fields);
+    }
+    
+    /**
+     * @param FilterReady|callable|array<string|int, mixed>|scalar $filter
+     */
+    public static function removeWhen($filter, ?int $mode = null): Mapper
+    {
+        return new ConditionalExtract($filter, $mode, true);
     }
     
     public static function jsonEncode(?int $flags = null): Mapper
@@ -269,7 +318,7 @@ final class Mappers
     
     /**
      * @param string|int $field
-     * @param MapperReady|callable|iterable|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
      */
     public static function mapField($field, $mapper): Mapper
     {
@@ -302,7 +351,7 @@ final class Mappers
     /**
      * @param string|int $field
      */
-    public static function fieldValue($field): Mapper
+    public static function field($field): Mapper
     {
         return new FieldValue($field);
     }
@@ -410,10 +459,40 @@ final class Mappers
     }
     
     /**
-     * @param MapperReady|callable|iterable|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
      */
     public static function forEach($mapper): Mapper
     {
         return new ApplyForEach($mapper);
+    }
+    
+    /**
+     * When value is not found in the dictionary, the value is returned itself.
+     *
+     * @param array<string|int, mixed> $dictionary
+     */
+    public static function dictionary(array $dictionary): Mapper
+    {
+        return Dictionary::create($dictionary);
+    }
+    
+    /**
+     * When value is not found in the dictionary, $orElse is returned instead.
+     * Param orElse is treated as a mapper.
+     *
+     * @param array<string|int, mixed> $dictionary
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $orElse
+     */
+    public static function dictionaryOrElse(array $dictionary, $orElse): Mapper
+    {
+        return Dictionary::create($dictionary, true, $orElse);
+    }
+    
+    /**
+     * @param array<string|int, MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed> $mappers
+     */
+    public static function multiMap(array $mappers): Mapper
+    {
+        return new MultiMapper($mappers);
     }
 }

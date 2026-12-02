@@ -8,10 +8,11 @@ use FiiSoft\Jackdaw\Internal\Helper;
 use FiiSoft\Jackdaw\Internal\Signal;
 use FiiSoft\Jackdaw\Operation\Collecting\Categorize\CategorizeKeepKeys;
 use FiiSoft\Jackdaw\Operation\Collecting\Categorize\CategorizeReindexKeys;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\CollectsItems;
 use FiiSoft\Jackdaw\Operation\Internal\GroupingOperation;
 use FiiSoft\Jackdaw\Producer\Producers;
 
-abstract class Categorize extends GroupingOperation
+abstract class Categorize extends GroupingOperation implements CollectsItems
 {
     /**
      * @param DiscriminatorReady|callable|array<string|int>|string|int $discriminator

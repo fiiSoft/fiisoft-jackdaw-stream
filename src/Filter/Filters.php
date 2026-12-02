@@ -3,6 +3,7 @@
 namespace FiiSoft\Jackdaw\Filter;
 
 use FiiSoft\Jackdaw\Exception\InvalidParamException;
+use FiiSoft\Jackdaw\Filter\Adapter\ExternalFilterAdapter;
 use FiiSoft\Jackdaw\Filter\Adapter\SequencePredicateAdapter;
 use FiiSoft\Jackdaw\Filter\Adjuster\UnwrapFilterAdjuster;
 use FiiSoft\Jackdaw\Filter\CheckType\TypeFilterFactory;
@@ -34,6 +35,7 @@ use FiiSoft\Jackdaw\Filter\ValRef\Picker\Custom\IntValNumberFilterPicker;
 use FiiSoft\Jackdaw\Internal\Check;
 use FiiSoft\Jackdaw\Memo\MemoReader;
 use FiiSoft\Jackdaw\Memo\SequencePredicate;
+use FiiSoft\Jackdaw\Published\FilterApi;
 use FiiSoft\Jackdaw\ValueRef\IntValue;
 
 final class Filters
@@ -81,6 +83,10 @@ final class Filters
         
         if ($filter instanceof SequencePredicate) {
             return new SequencePredicateAdapter($filter);
+        }
+        
+        if ($filter instanceof FilterApi) {
+            return ExternalFilterAdapter::create($filter, $mode);
         }
         
         if (\is_object($filter)) {
@@ -376,5 +382,21 @@ final class Filters
     public static function keyIs($desired): Filter
     {
         return self::same($desired, Check::KEY);
+    }
+    
+    /**
+     * This filter always returns true.
+     */
+    public static function alwaysTrue(): Filter
+    {
+        return IdleFilter::true();
+    }
+    
+    /**
+     * This filter always returns false.
+     */
+    public static function alwaysFalse(): Filter
+    {
+        return IdleFilter::false();
     }
 }

@@ -75,6 +75,27 @@ final class MultiReducer implements Reducer
         }
     }
     
+    public function equals(Reducer $other): bool
+    {
+        if ($other === $this) {
+            return true;
+        }
+        
+        if ($other instanceof $this && \count($other->pattern) === \count($this->pattern)) {
+            $keys = \array_keys($this->pattern);
+            
+            for ($i = 0, $j = \count($keys); $i < $j; ++$i) {
+                if (!$this->pattern[$keys[$i]]->equals($other->pattern[$keys[$i]])) {
+                    return false;
+                }
+            }
+            
+            return true;
+        }
+        
+        return false;
+    }
+    
     public function __clone()
     {
         foreach ($this->pattern as $key => $reducer) {

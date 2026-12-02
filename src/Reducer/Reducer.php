@@ -23,4 +23,6 @@ interface Reducer extends ConsumerReady, MapperReady, DispatchReady, ForkReady, 
     public function result();
     
     public function reset(): void;
+    
+    public function equals(Reducer $other): bool;
 }

@@ -3,7 +3,7 @@
 namespace FiiSoft\Jackdaw\Filter\Time\Compare\Range;
 
 use FiiSoft\Jackdaw\Filter\Exception\FilterExceptionFactory;
-use FiiSoft\Jackdaw\Filter\Time\Compare\Point\Is;
+use FiiSoft\Jackdaw\Filter\Time\Compare\Point\TimeIs;
 use FiiSoft\Jackdaw\Filter\Time\Compare\RangeTimeComp;
 use FiiSoft\Jackdaw\Filter\Time\Compare\TimeComparator;
 
@@ -34,6 +34,6 @@ final class Between extends RangeTimeComp
     
     public function optimise(): TimeComparator
     {
-        return $this->earlier == $this->later ? new Is($this->earlier) : $this;
+        return $this->earlier == $this->later ? new TimeIs($this->earlier) : $this;
     }
 }

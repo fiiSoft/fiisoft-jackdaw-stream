@@ -42,7 +42,7 @@ echo 'first: ', Stream::from(['a', 5, 'b', 3, 'c'])->filter('is_int')->first()->
 
 echo 'last: ', Stream::from(['a', 5, 'b', 3, 'c'])->filter('is_int')->lastOrElse(0)->get(), PHP_EOL;
 
-echo 'only a,b,c: ', Stream::from(['a', 5, 'b', 3, 'c'])->only(['a', 'b', 'c'])->toString(), PHP_EOL;
+echo 'only a,b,c: ', Stream::from(['a', 5, 'b', 3, 'c'])->only(['a', 'b', 'c'])->toString(','), PHP_EOL;
 
 echo 'some random numbers: ', Producers::randomInt(10, 99)->stream()->limit(5)->toJson(), PHP_EOL;
 
@@ -60,14 +60,14 @@ echo 'max: ', $integersFrom1To10->stream()->reduce('max')->get(), PHP_EOL;
 
 $someNumbers = Producers::getAdapter([8,3,6,2,7]);
 
-echo 'min from ', $someNumbers->stream()->toString(),
+echo 'min from ', $someNumbers->stream()->toString(','),
     ' is ', $someNumbers->stream()->reduce(Reducers::min())->get(), PHP_EOL;
 
-echo 'max from ', $someNumbers->stream()->toString(),
+echo 'max from ', $someNumbers->stream()->toString(','),
     ' is ', $someNumbers->stream()->reduce(Reducers::max())->get(), PHP_EOL;
 
 echo 'unique values: ', Stream::from([1,0,2,9,3,8,4,7,5,6,1,0,2,9,3,8,4,8,5,7,6])
-    ->unique()->skip(5)->limit(5)->toString(), PHP_EOL;
+    ->unique()->skip(5)->limit(5)->toString(','), PHP_EOL;
 
 Stream::from(['0','zzz','6','3','aaa','2','6','','1','5','0','2'])
     ->onlyNumeric()
@@ -89,7 +89,7 @@ Stream::of(5, 'five', 2, 'six', 4, 'seven', 2)
     });
 
 $sorted = Producers::getAdapter(static fn() => Stream::of(7,4,3,8,7,6,9,1,2,7,6)->unique()->sort());
-echo 'sorted unique: ', $sorted->stream()->toString(), PHP_EOL;
+echo 'sorted unique: ', $sorted->stream()->toString(','), PHP_EOL;
 
 echo Stream::of(['a', 'b'], 6, 'z', 3, ['c', 'd'], $sorted->stream())
     ->map(function ($v, $k) {
@@ -154,14 +154,14 @@ echo 'example of chunking: ', Stream::from(['a','b','c','d','e','f','g','h'])
     ->toString(', '), PHP_EOL;
 
 $numbersFrom1To5 = Producers::getAdapter([1, 2, 3, 4, 5]);
-echo 'example of scan for ', $numbersFrom1To5->stream()->toString(),
-    ' is: ', $numbersFrom1To5->stream()->scan(0, Reducers::sum())->skip(1)->toString(), PHP_EOL;
+echo 'example of scan for ', $numbersFrom1To5->stream()->toString(','),
+    ' is: ', $numbersFrom1To5->stream()->scan(0, Reducers::sum())->skip(1)->toString(','), PHP_EOL;
 
 echo 'another example of scan: ', Producers::getAdapter(['a', 'b', 'c', 'd'])
     ->stream()
     ->scan('', Reducers::concat())
     ->skip(1)
-    ->toString(), PHP_EOL;
+    ->toString(','), PHP_EOL;
 
 echo 'example of chunk and flat: ', PHP_EOL, Stream::from(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'])
     ->chunk(3)
@@ -169,7 +169,7 @@ echo 'example of chunk and flat: ', PHP_EOL, Stream::from(['a', 'b', 'c', 'd', '
         echo 'chunked: ', implode(',', $vals), PHP_EOL;
     })
     ->flat()
-    ->toString(), PHP_EOL;
+    ->toString(','), PHP_EOL;
 
 $rowset = [
     ['id' => 2, 'name' => 'Kate', 'age' => 35],
@@ -201,7 +201,7 @@ $stream = Stream::from(['b','a','g','e','c'])
 
 echo 'another test: ', PHP_EOL, $stream->toJson(), PHP_EOL;
 
-echo 'sort tuples: ', Stream::from([[3, 5], [1, 4], [2]])->flat()->limit(6)->sort()->toString(), PHP_EOL;
+echo 'sort tuples: ', Stream::from([[3, 5], [1, 4], [2]])->flat()->limit(6)->sort()->toString(','), PHP_EOL;
 
 $var1 = [['a', 'b'], ['c', 'd'], ['e', ['f', 'g', ['h', 'i']]], [[['j']]]];
 $var2 = ['a', 'b', 'c', 'd', 'e', 'f'];
@@ -209,20 +209,20 @@ $var2 = ['a', 'b', 'c', 'd', 'e', 'f'];
 $substream = Stream::from($var1)->flat()->sort();
 $stream = Stream::from($substream);
 
-echo 'substream: ', $stream->limit(10)->toString(), PHP_EOL;
+echo 'substream: ', $stream->limit(10)->toString(','), PHP_EOL;
 
 $stream = Stream::from(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'])
     ->chunk(3)
     ->map(Mappers::reverse())
     ->map(Mappers::jsonEncode());
 
-echo 'chunked, mapped and flattened: ', $stream->toString(), PHP_EOL;
+echo 'chunked, mapped and flattened: ', $stream->toString(','), PHP_EOL;
 
 $stream = Stream::from(['["c","b","a"]','["f","e","d"]','["h","g"]'])
     ->map(Mappers::jsonDecode())
     ->flat(1);
 
-echo 'decoded: ', $stream->toString(), PHP_EOL;
+echo 'decoded: ', $stream->toString(','), PHP_EOL;
 
 echo 'example of usin flatMap: ', Stream::from(['the quick brown fox jumps'])
     ->flatMap(Mappers::split())
@@ -244,12 +244,12 @@ echo PHP_EOL;
 echo 'average value of triplets: ', $source->stream()->chunk(3)->map(Reducers::average(2))->toString(', '), PHP_EOL;
 
 $stream = Producers::getAdapter(['a', 'v', 3, 'z']);
-echo 'example of while: ', $stream->stream()->while('is_string')->map('strtoupper')->toString(), PHP_EOL;
-echo 'example of until: ', $stream->stream()->until('is_int')->map('strtoupper')->toString(), PHP_EOL;
+echo 'example of while: ', $stream->stream()->while('is_string')->map('strtoupper')->toString(','), PHP_EOL;
+echo 'example of until: ', $stream->stream()->until('is_int')->map('strtoupper')->toString(','), PHP_EOL;
 
 $streams = $stream->stream()->groupBy('is_int');
-echo 'only integers: ', $streams->get(true)->toString(), PHP_EOL;
-echo 'only non-integers: ', $streams->get(false)->toString(), PHP_EOL;
+echo 'only integers: ', $streams->get(true)->toString(','), PHP_EOL;
+echo 'only non-integers: ', $streams->get(false)->toString(','), PHP_EOL;
 
 $rowset = [
     ['id' => 2, 'name' => 'Kate', 'age' => 35],
@@ -262,7 +262,7 @@ $rowset = [
 echo 'sort by fields: ', Stream::from($rowset)->sortBy('age asc', 'name desc', 'id')->toJson(), PHP_EOL;
 
 $byName = Stream::from($rowset)->groupBy('name');
-echo 'rowset groups by name for streams: ', Stream::from($byName->classifiers())->toString(), PHP_EOL;
+echo 'rowset groups by name for streams: ', Stream::from($byName->classifiers())->toString(','), PHP_EOL;
 
 echo 'number of rows with name Chris: ', $byName->get('Chris')->count(), PHP_EOL;
 
@@ -345,7 +345,7 @@ Stream::from($rowset)->extract('name')->flat()->callMax(2, Consumers::printer())
 
 //example of conditional mapper
 echo 'conditional map: ',
-    Stream::from(['a', 1, 'b', 2, 'c', 3])->mapWhen('is_string', 'strtoupper')->toString(),
+    Stream::from(['a', 1, 'b', 2, 'c', 3])->mapWhen('is_string', 'strtoupper')->toString(','),
     PHP_EOL;
 
 //example of best sorting

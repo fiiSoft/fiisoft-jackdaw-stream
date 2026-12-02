@@ -347,7 +347,7 @@ final class StreamDTest extends TestCase
             ->find(2)
             ->transform(static fn(int $n): \ArrayObject => new \ArrayObject(\array_fill(0, $n, 'a')));
         
-        self::assertSame('a,a', $result->toString());
+        self::assertSame('a,a', $result->toString(','));
     }
     
     public function test_Result_allows_to_transform_iterable_to_array(): void
@@ -763,7 +763,7 @@ final class StreamDTest extends TestCase
     {
         self::assertSame(
             [0, 1, 2],
-            Stream::from(['a', 'b', 'c'])->map(Mappers::key())->mapKey(Mappers::value())->toArrayAssoc()
+            Stream::from(['a', 'b', 'c'])->copyKeyToValue()->copyValueToKey()->toArrayAssoc()
         );
     }
     
@@ -852,12 +852,12 @@ final class StreamDTest extends TestCase
         $this->performTest004(false);
     }
     
-    public function test_separate_preserve_keys_with_onerror_handler(): void
+    public function test_separate_preserve_keys_alternative(): void
     {
         $this->performTest004(true);
     }
     
-    private function performTest004(bool $onError): void
+    private function performTest004(bool $alternative): void
     {
         $rowset = [
             ['id' => 2, 'name' => 'Sue', 'age' => 22],
@@ -873,7 +873,7 @@ final class StreamDTest extends TestCase
             ->reindexBy('id', true)
             ->separateBy(Filters::filterBy('age', Filters::lessOrEqual(18)));
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -894,12 +894,12 @@ final class StreamDTest extends TestCase
         $this->performTest005(false);
     }
     
-    public function test_separate_reindex_keys_with_onerror_handler(): void
+    public function test_separate_reindex_keys_alternative(): void
     {
         $this->performTest005(true);
     }
     
-    private function performTest005(bool $onError): void
+    private function performTest005(bool $alternative): void
     {
         $rowset = [
             ['id' => 2, 'name' => 'Sue', 'age' => 22],
@@ -915,7 +915,7 @@ final class StreamDTest extends TestCase
             ->reindexBy('id', true)
             ->separateBy(Filters::filterBy('age', Filters::lessOrEqual(18)), true);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -997,7 +997,7 @@ final class StreamDTest extends TestCase
         self::assertSame($data, \iterator_to_array($collected));
     }
     
-    public function test_accumulate_with_onerror_handler(): void
+    public function test_accumulate_alternative(): void
     {
         self::assertSame([
             ['a', 'b'],
@@ -1005,7 +1005,7 @@ final class StreamDTest extends TestCase
         ], Stream::from(['a', 'b', 1, 'c', 'd'])->accumulate('is_string')->onError(OnError::skip())->toArray());
     }
     
-    public function test_accumulate_with_onerror_handler_and_reindex(): void
+    public function test_accumulate_alternative_and_reindex(): void
     {
         self::assertSame([
             ['a', 'b'],
@@ -1068,19 +1068,19 @@ final class StreamDTest extends TestCase
         );
     }
     
-    public function test_assert_with_onerror_handler(): void
+    public function test_assert_alternative(): void
     {
         $this->expectExceptionObject(AssertionFailed::exception(null, 3, Check::VALUE));
         
         Stream::from([1, 2, 3, null, 4, 5])->assert('is_int')->onError(OnError::skip())->run();
     }
     
-    public function test_everyNth_with_onerror_handler(): void
+    public function test_everyNth_alternative(): void
     {
         self::assertSame([1, 3, 5], Stream::from([1, 2, 3, 4, 5, 6])->onError(OnError::skip())->everyNth(2)->toArray());
     }
     
-    public function test_extrema_with_onerror_handler_and_limit(): void
+    public function test_extrema_alternative_and_limit(): void
     {
         $actual = Stream::from([2, 3, 4, 3, 2, 1, 2, 3, 4, 5, 4, 3, 2, 1])
             ->onError(OnError::skip())
@@ -1090,7 +1090,7 @@ final class StreamDTest extends TestCase
         self::assertSame([2, 4, 1, 4], $actual->toArray());
     }
     
-    public function test_filterWhen_with_onerror_handler(): void
+    public function test_filterWhen_alternative(): void
     {
         $actual = Stream::from([4, 'a', 2, 5, 'v', 3])
             ->onError(OnError::skip())
@@ -1103,7 +1103,7 @@ final class StreamDTest extends TestCase
         ], $actual->toArrayAssoc());
     }
     
-    public function test_omitWhen_with_onerror_handler(): void
+    public function test_omitWhen_alternative(): void
     {
         $actual = Stream::from([4, 'a', 2, 5, 'v', 3])
             ->onError(OnError::skip())
@@ -1134,12 +1134,12 @@ final class StreamDTest extends TestCase
         self::assertSame([7, 'a', 1, 3, 'b'], $actual->toArray());
     }
     
-    public function test_gather_with_onerror_handler_and_reindex(): void
+    public function test_gather_alternative_and_reindex(): void
     {
         self::assertSame([['a', 'b']], Stream::from(['a', 'b'])->onError(OnError::skip())->gather(true)->toArray());
     }
     
-    public function test_gather_with_onerror_handler_and_reindex_empty_string(): void
+    public function test_gather_alternative_and_reindex_empty_string(): void
     {
         self::assertSame([], Stream::from([])->onError(OnError::skip())->gather(true)->toArray());
     }
@@ -1160,7 +1160,7 @@ final class StreamDTest extends TestCase
         );
     }
     
-    public function test_tail_gather_reindex_keys_with_onerror_handler(): void
+    public function test_tail_gather_reindex_keys_alternative(): void
     {
         self::assertSame(
             [[1, 3]],
@@ -1168,7 +1168,7 @@ final class StreamDTest extends TestCase
         );
     }
     
-    public function test_tail_gather_keep_keys_with_onerror_handler(): void
+    public function test_tail_gather_keep_keys_alternative(): void
     {
         self::assertSame(
             [[3 => 1, 3]],
@@ -1176,7 +1176,7 @@ final class StreamDTest extends TestCase
         );
     }
     
-    public function test_gather_gather_reindex_keys_with_onerror_handler(): void
+    public function test_gather_gather_reindex_keys_alternative(): void
     {
         self::assertSame(
             [[[5, 2]]],
@@ -1184,7 +1184,7 @@ final class StreamDTest extends TestCase
         );
     }
     
-    public function test_gather_gather_keep_keys_with_onerror_handler(): void
+    public function test_gather_gather_keep_keys_alternative(): void
     {
         self::assertSame(
             [[['a' => 5, 'b' => 2]]],
@@ -1192,7 +1192,7 @@ final class StreamDTest extends TestCase
         );
     }
     
-    public function test_hasEvery_any_with_onerror_handler(): void
+    public function test_hasEvery_any_alternative(): void
     {
         self::assertFalse(
             Stream::from(['d', 'c', 'b', 'a'])->onError(OnError::skip())->hasEvery(['e', 2], Check::ANY)->get()
@@ -1203,7 +1203,7 @@ final class StreamDTest extends TestCase
         );
     }
     
-    public function test_MultiMapper_with_onerror_handler_1(): void
+    public function test_MultiMapper_alternative_1(): void
     {
         $result = Stream::of('The brOwn quicK PythoN jumps OVER the lAzY Panther')
             ->onError(OnError::skip())
@@ -1219,7 +1219,7 @@ final class StreamDTest extends TestCase
         self::assertSame('{"original":"OVER","uppercase":"OVER","number":5}', $result->toJsonAssoc());
     }
     
-    public function test_MultiMapper_with_onerror_handler_2(): void
+    public function test_MultiMapper_alternative_2(): void
     {
         $result = Stream::from([5, 7, 2, 5, 1, 3, 4, 2, 8, 9, 1, 2])
             ->onError(OnError::skip())
@@ -1238,7 +1238,7 @@ final class StreamDTest extends TestCase
         ], $result->get());
     }
     
-    public function test_extractWhen_with_onerror_handler(): void
+    public function test_extractWhen_alternative(): void
     {
         $readings = [
             [2, 5, -1, 7, 3, -1, 1],
@@ -1261,7 +1261,7 @@ final class StreamDTest extends TestCase
         ], $averages);
     }
     
-    public function test_removeWhen_with_onerror_handler(): void
+    public function test_removeWhen_alternative(): void
     {
         $readings = [
             [2, 5, -1, 7, 3, -1, 1],
@@ -1292,7 +1292,7 @@ final class StreamDTest extends TestCase
         );
     }
     
-    public function test_extract_with_onerror_handler(): void
+    public function test_extract_alternative(): void
     {
         $rowset = [
             ['id' => 2, 'name' => 'Kate', 'age' => 35],
@@ -1308,7 +1308,7 @@ final class StreamDTest extends TestCase
         self::assertSame('[{"name":"Kate","age":35},{"name":"Chris","age":26},{"name":"Joanna","age":18}]', $json);
     }
     
-    public function test_use_Discriminator_as_Mapper_with_onerror_handler(): void
+    public function test_use_Discriminator_as_Mapper_alternative(): void
     {
         $result = Stream::from([6, 2, 4, 3, 1, 2, 5])
             ->onError(OnError::skip())
@@ -1618,7 +1618,7 @@ final class StreamDTest extends TestCase
             ->tokenize()
             ->rsort();
 
-        self::assertSame('nmkhgedc', $result->toString(''));
+        self::assertSame('nmkhgedc', $result->toString());
     }
     
     public function test_consequtive_readNext(): void
@@ -1631,7 +1631,7 @@ final class StreamDTest extends TestCase
             ->tokenize()
             ->rsort();
         
-        self::assertSame('nmkhge', $result->toString(''));
+        self::assertSame('nmkhge', $result->toString());
     }
     
     public function test_multiple_readNext(): void
@@ -1642,7 +1642,7 @@ final class StreamDTest extends TestCase
             ->tokenize()
             ->rsort();
         
-        self::assertSame('nmkhge', $result->toString(''));
+        self::assertSame('nmkhge', $result->toString());
     }
     
     public function test_readWhile_1(): void
@@ -1653,7 +1653,7 @@ final class StreamDTest extends TestCase
             ->tokenize()
             ->sort();
         
-        self::assertSame('acdeghkmnopw', $result->toString(''));
+        self::assertSame('acdeghkmnopw', $result->toString());
     }
     
     public function test_readWhile_2(): void
@@ -1689,7 +1689,7 @@ final class StreamDTest extends TestCase
             ->tokenize()
             ->sort();
         
-        self::assertSame('acdeghkmnopw', $result->toString(''));
+        self::assertSame('acdeghkmnopw', $result->toString());
     }
     
     public function test_readUntil_2(): void
@@ -1729,7 +1729,7 @@ final class StreamDTest extends TestCase
     {
         $result = Stream::from(['q', 'w', 'e', 'r', 't', 'y', 'u', 'i'])
             ->window(3)
-            ->concat('')
+            ->concat()
             ->find(Filters::same('rty'));
         
         self::assertTrue($result->found());
@@ -1740,7 +1740,7 @@ final class StreamDTest extends TestCase
     {
         $result = Stream::from(['q', 'w', 'e', 'r', 't', 'y', 'u', 'i'])
             ->window(3)
-            ->concat('')
+            ->concat()
             ->find(Filters::same('ry'));
         
         self::assertFalse($result->found());
@@ -1821,8 +1821,8 @@ final class StreamDTest extends TestCase
             ->iterate($producer)
             ->without(['e', 'y', 'u', 'i', 'o', 'a'])
             ->chunkBy($num->key())
-            ->concat('')
-            ->toString();
+            ->concat()
+            ->toString(',');
         
         self::assertSame('hp,chj,kqn,bzvr,kqn,hp', $actual);
     }
@@ -1855,7 +1855,7 @@ final class StreamDTest extends TestCase
         }];
     }
     
-    public function test_iterateOver_zero_args_with_onerror_handler(): void
+    public function test_iterateOver_zero_args_alternative(): void
     {
         $dataSet = [
             ['c', 'e', 'h', 'j'],
@@ -1872,8 +1872,8 @@ final class StreamDTest extends TestCase
             ->iterate(static fn(): array => $dataSet[$num->value()->read()])
             ->without(['e', 'y', 'u', 'i', 'o', 'a'])
             ->chunkBy($num->key())
-            ->concat('')
-            ->toString();
+            ->concat()
+            ->toString(',');
         
         self::assertSame('hp,chj,kqn,bzvr,kqn,hp', $actual);
     }
@@ -1883,12 +1883,12 @@ final class StreamDTest extends TestCase
         $this->performTest006(false);
     }
     
-    public function test_iterateOver_one_arg_with_onerror_handler(): void
+    public function test_iterateOver_one_arg_alternative(): void
     {
         $this->performTest006(true);
     }
     
-    private function performTest006(bool $onError): void
+    private function performTest006(bool $alternative): void
     {
         $dataSet = [
             ['c', 'e', 'h', 'j'],
@@ -1902,13 +1902,13 @@ final class StreamDTest extends TestCase
             ->iterate(static fn(int $num): array => $dataSet[$num])
             ->without(['e', 'y', 'u', 'i', 'o', 'a'])
             ->chunkBy(Discriminators::readFrom($key))
-            ->concat('');
+            ->concat();
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
-        self::assertSame('hp,chj,kqn,bzvr,kqn,hp', $stream->toString());
+        self::assertSame('hp,chj,kqn,bzvr,kqn,hp', $stream->toString(','));
     }
     
     public function test_iterateOver_two_args(): void
@@ -1916,12 +1916,12 @@ final class StreamDTest extends TestCase
         $this->performTest007(false);
     }
     
-    public function test_iterateOver_two_args_with_onerror_handler(): void
+    public function test_iterateOver_two_args_alternative(): void
     {
         $this->performTest007(true);
     }
     
-    private function performTest007(bool $onError): void
+    private function performTest007(bool $alternative): void
     {
         $dataSet = [
             ['c', 'e', 'h', 'j'],
@@ -1938,13 +1938,13 @@ final class StreamDTest extends TestCase
             })
             ->without(['e', 'y', 'u', 'i', 'o', 'a'])
             ->chunkByKey()
-            ->concat('');
+            ->concat();
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
-        self::assertSame('hp,chj,kqn,bzvr,kqn,hp', $stream->toString());
+        self::assertSame('hp,chj,kqn,bzvr,kqn,hp', $stream->toString(','));
     }
     
     public function test_use_flatMap_instead_of_iterateOver(): void
@@ -1961,8 +1961,8 @@ final class StreamDTest extends TestCase
             ->flatMap(static fn(int $num): array => $dataSet[$num], 1)
             ->without(['e', 'y', 'u', 'i', 'o', 'a'])
             ->chunkBy(Discriminators::readFrom($key))
-            ->concat('')
-            ->toString();
+            ->concat()
+            ->toString(',');
         
         self::assertSame('hp,chj,kqn,bzvr,kqn,hp', $actual);
     }

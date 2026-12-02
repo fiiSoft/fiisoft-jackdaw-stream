@@ -12,20 +12,22 @@ use FiiSoft\Jackdaw\Internal\Exception\PipeExceptionFactory;
 use FiiSoft\Jackdaw\Internal\Pipe;
 use FiiSoft\Jackdaw\Internal\Signal;
 use FiiSoft\Jackdaw\Mapper\Mappers;
-use FiiSoft\Jackdaw\Operation\Collecting\{Cache, Gather, Reverse, Segregate, ShuffleAll, Sort, SortLimited,
-    SortLimited\SingleSortLimited, Tail};
+use FiiSoft\Jackdaw\Operation\Collecting\{Cache, Gather, Reverse\ReverseArray, Reverse\ReverseFull,
+    Reverse\ReverseValues, Segregate, Shuffle\ShuffleAll, Shuffle\ShuffleArray, Shuffle\ShuffleValues, Sort,
+    SortLimited, SortLimited\SingleSortLimited, Tail};
 use FiiSoft\Jackdaw\Operation\Filtering\{EveryNth, FilterByMany, FilterMany, FilterOp, Omit, OmitReps, Skip, SkipUntil,
     SkipWhile, Unique, Uptrends};
 use FiiSoft\Jackdaw\Operation\Internal\Operations as OP;
 use FiiSoft\Jackdaw\Operation\Internal\Pipe\Ending;
 use FiiSoft\Jackdaw\Operation\Internal\Pipe\Initial;
-use FiiSoft\Jackdaw\Operation\Mapping\{AccumulateSeparate\Accumulate, Aggregate, Chunk, ChunkBy, Flat, Flip, Map,
-    MapFieldWhen, MapKey, MapMany, MapWhen, Reindex, Tokenize, Tuple, UnpackTuple, Window};
+use FiiSoft\Jackdaw\Operation\Mapping\{AccumulateSeparate\Accumulate, Aggregate, Chunk, ChunkBy, CopyTo\CopyKeyToValue,
+    CopyTo\CopyValueToKey, Flat, Flip, Map, Map\MapKeyToValue, Map\MapValueToKey, MapFieldWhen, MapWhen, Reindex,
+    Tokenize, Tuple, UnpackTuple, Window};
 use FiiSoft\Jackdaw\Operation\Operation;
 use FiiSoft\Jackdaw\Operation\Sending\{FeedMany, SendToMany};
 use FiiSoft\Jackdaw\Operation\Special\{Limit, ReadNext, ReadWhileUntil\ReadUntil, ReadWhileUntil\ReadWhile,
     ShuffleChunks, WhileUntil\WhileTrue};
-use FiiSoft\Jackdaw\Operation\Special\Shuffle;
+use FiiSoft\Jackdaw\Operation\Special\Shuffle\Shuffle;
 use FiiSoft\Jackdaw\Operation\Terminating\{Collect, CollectKeys, Count, Find, First, Has, HasEvery, HasOnly, IsEmpty,
     Last};
 use FiiSoft\Jackdaw\Producer\Generator\Flattener;
@@ -119,6 +121,15 @@ final class PipeTest extends TestCase
         yield 'Chunk_Reindex_custom' => [OP::chunk(2), OP::reindex(1), Chunk::class, Reindex::class];
         yield 'Chunk_Reindex_default' => [OP::chunk(2), OP::reindex(), Chunk::class];
 
+        yield 'CopyKeyToValue_CopyKeyToValue' => [OP::copyKeyToValue(), OP::copyKeyToValue(), CopyKeyToValue::class];
+        yield 'CopyKeyToValue_CopyValueToKey' => [OP::copyKeyToValue(), OP::copyValueToKey(), CopyKeyToValue::class];
+        yield 'CopyKeyToValue_Flip' => [OP::copyKeyToValue(), OP::flip(), CopyKeyToValue::class];
+        
+        yield 'CopyValueToKey_CopyKeyToValue' => [OP::copyValueToKey(), OP::copyKeyToValue(), CopyValueToKey::class];
+        yield 'CopyValueToKey_CopyValuteToKey' => [OP::copyValueToKey(), OP::copyValueToKey(), CopyValueToKey::class];
+        yield 'CopyValueToKey_Flip' => [OP::copyValueToKey(), OP::flip(), CopyValueToKey::class];
+        yield 'CopyValueToKey_Reindex' => [OP::copyValueToKey(), OP::reindex(), Reindex::class];
+
         yield 'EveryNth_1' => [OP::everyNth(1)];
         yield 'EveryNth_2' => [OP::everyNth(2), EveryNth::class];
         yield 'EveryNth_EveryNth' => [OP::everyNth(2), OP::everyNth(3), EveryNth::class];
@@ -157,6 +168,19 @@ final class PipeTest extends TestCase
         yield 'Flip_Collect_reindex_keys' => [OP::flip(), OP::collect($stream, true), CollectKeys::class];
         yield 'Flip_CollectKeys' => [OP::flip(), OP::collectKeys($stream), Collect::class];
 
+        yield 'Flip_CopyKeyToValue' => [OP::flip(), OP::copyKeyToValue(), CopyValueToKey::class];
+        yield 'Flip_CopyValueToKey' => [OP::flip(), OP::copyValueToKey(), CopyKeyToValue::class];
+        
+        yield 'Flip_Map_1' => [
+            OP::flip(), OP::map(Mappers::value()), OP::key(Mappers::key()), OP::map(Mappers::key()),
+            CopyValueToKey::class
+        ];
+
+        yield 'Flip_Map_2' => [
+            OP::flip(), OP::map(Mappers::value()), OP::key(Mappers::key()), OP::key(Mappers::value()),
+            CopyKeyToValue::class
+        ];
+
         yield 'Gather_Flat_1' => [OP::gather(), OP::flat(), Flat::class];
         yield 'Gather_Flat_2' => [OP::gather(true), OP::flat(), Reindex::class, Flat::class];
         yield 'Gather_Flat_3' => [OP::gather(), OP::flat(1)];
@@ -164,33 +188,53 @@ final class PipeTest extends TestCase
         yield 'Gather_Flat_5' => [OP::gather(true), OP::flat(2), Reindex::class, Flat::class];
         yield 'Gather_Reindex_custom' => [OP::gather(), OP::reindex(1), Gather::class, Reindex::class];
         yield 'Gather_Reindex_default' => [OP::gather(), OP::reindex(), Gather::class];
-
+        
         yield 'Limit_equal' => [OP::limit(5), Limit::class];
-        yield 'Limit_greater' => [OP::limit(7), OP::tail(5), Limit::class, Skip::class];
-        yield 'Limit_one_Shuffle' => [OP::limit(1), OP::shuffle(), Limit::class];
+        yield 'Limit_Tail_greater' => [OP::limit(7), OP::tail(5), Limit::class, Skip::class];
+        yield 'Limit_1_Shuffle' => [OP::limit(1), OP::shuffle(), Limit::class];
         yield 'Limit_First' => [OP::limit(5), OP::first($stream), First::class];
+        yield 'Limit_1_Skip_0' => [OP::limit(1), OP::skip(0), Limit::class];
+        yield 'Limit_1_Skip_1' => [OP::limit(1), OP::skip(1), Limit::class];
+        yield 'Limit_2_Skip_1' => [OP::limit(2), OP::skip(1), Limit::class, Skip::class];
 
         yield 'MakeTuple_UnpackTuple' => [OP::makeTuple(), OP::unpackTuple()];
 
         yield 'Map_Slice' => [OP::map(Mappers::skip(2)), OP::map(Mappers::limit(3)), Map::class];
-        
+
         yield 'Map_Slice_Map_ReindexKeys_1' => [
             OP::map(Mappers::skip(2)), OP::map(Mappers::reindexKeys()), Map::class
         ];
         yield 'Map_Slice_Map_ReindexKeys_2' => [
-            OP::map(Mappers::skip(2)), OP::map(Mappers::reindexKeys(1)), MapMany::class
+            OP::map(Mappers::skip(2)), OP::map(Mappers::reindexKeys(1)), Map::class
         ];
-        
+
         yield 'MapFieldWhen_normal' => [OP::mapFieldWhen('foo', 'is_string', $mapper), MapFieldWhen::class];
         yield 'MapFieldWhen_barren' => [OP::mapFieldWhen('foo', 'is_string', $mapper, $mapper), Map::class];
 
+        yield 'MapKey_key' => [OP::mapKey(Mappers::key())];
         yield 'MapKey_Unpacktuple' => [OP::mapKey(1), OP::unpackTuple(), UnpackTuple::class];
+        yield 'MapKeyToKey_key' => [OP::key(Mappers::key())];
+        yield 'MapKeyToKey_value' => [OP::key(Mappers::value()), CopyValueToKey::class];
+        yield 'MapKeyToKey_Reindex' => [OP::key('strtolower'), OP::reindex(), Reindex::class];
+        
+        yield 'MapKeyToValue_key' => [OP::keyToValue(Mappers::key()), CopyKeyToValue::class];
 
+        yield 'MapKeyToValue_MapFieldToValue' => [
+            OP::map(Mappers::key()), OP::keyToValue(Mappers::field('foo')), MapKeyToValue::class
+        ];
+        
         yield 'MapToBool_MapToBool' => [OP::map(Mappers::toBool()), OP::map(Mappers::toBool()), Map::class];
-        yield 'MapToBool_MapToInt' => [OP::map(Mappers::toBool()), OP::map(Mappers::toInt()), MapMany::class];
+        yield 'MapToBool_MapToInt' => [OP::map(Mappers::toBool()), OP::map(Mappers::toInt()), Map::class];
 
         yield 'MapTokenize_Flat' => [OP::map(Mappers::tokenize()), OP::flat(), Tokenize::class];
-
+        yield 'MapToValue_value' => [OP::map(Mappers::value())];
+        
+        yield 'MapValueToKey_MapFieldToKey' => [
+            OP::key(Mappers::value()), OP::mapKey(Mappers::field('foo')), MapValueToKey::class
+        ];
+        
+        yield 'MapValueToKey_Reindex' => [OP::mapKey('strtolower'), OP::reindex(), Reindex::class];
+        
         yield 'MapWhen_normal_1' => [OP::mapWhen('is_string', 'strtoupper'), MapWhen::class];
         yield 'MapWhen_normal_2' => [OP::mapWhen('is_string', 'strtoupper', Mappers::value()), MapWhen::class];
         yield 'MapWhen_normal_3' => [OP::mapWhen('is_string', Mappers::shuffle(), Mappers::reverse()), MapWhen::class];
@@ -238,7 +282,7 @@ final class PipeTest extends TestCase
         ];
         
         yield 'ReadMany_as_ReadNext_inner_operation_reindex_keys' => [
-            OP::map('intval'), OP::readMany(1, true), Map::class, ReadNext::class, MapKey::class
+            OP::map('intval'), OP::readMany(1, true), Map::class, ReadNext::class, MapValueToKey::class
         ];
         
         yield 'ReadMany_as_first_operation' => [OP::readMany(2), Skip::class, Window::class, Flat::class];
@@ -288,6 +332,22 @@ final class PipeTest extends TestCase
         yield 'Reindex_Gather_4' => [OP::reindex(), OP::gather(true), Gather::class];
         yield 'Reindex_Gather_5' => [OP::reindex(1), OP::gather(true), Gather::class];
         yield 'Reindex_Gather_6' => [OP::reindex(0, 2), OP::gather(true), Gather::class];
+        yield 'Reindex_Reverse_1' => [OP::reindex(), OP::reverse(), ReverseValues::class]; //do not reindex
+        yield 'Reindex_Reverse_2' => [OP::reindex(1), OP::reverse(), Reindex::class, ReverseArray::class];
+        
+        yield 'Reindex_Reverse_Reindex_1' => [
+            OP::reindex(), OP::reverse(), OP::reindex(), ReverseValues::class //reindex
+        ];
+        yield 'Reindex_Reverse_Reindex_2' => [
+            OP::reindex(1), OP::reverse(), OP::reindex(), ReverseValues::class //reindex
+        ];
+        yield 'Reindex_Reverse_Reindex_3' => [
+            OP::reindex(), OP::reverse(), OP::reindex(1), ReverseValues::class, Reindex::class
+        ];
+        yield 'Reindex_Reverse_Reindex_4' => [
+            OP::reindex(1), OP::reverse(), OP::reindex(1), ReverseValues::class, Reindex::class
+        ];
+        
         yield 'Reindex_Segregate_1' => [OP::reindex(), OP::segregate(), Reindex::class, Segregate::class];
         yield 'Reindex_Segregate_2' => [OP::reindex(), OP::segregate(null, true, Compare::values()), Segregate::class];
         yield 'Reindex_Segregate_3' => [OP::reindex(1, 2), OP::segregate(), Reindex::class, Segregate::class];
@@ -309,16 +369,26 @@ final class PipeTest extends TestCase
         yield 'Reverse_HasEvery' => [OP::reverse(), OP::hasEvery($stream, ['foo']), HasEvery::class];
         yield 'Reverse_HasOnly' => [OP::reverse(), OP::hasOnly($stream, ['foo']), HasOnly::class];
         yield 'Reverse_Last' => [OP::reverse(), OP::last($stream), First::class];
+        
+        yield 'Reverse_Reindex_1' => [OP::reverse(), OP::reindex(), ReverseValues::class]; //reindex
+        yield 'Reverse_Reindex_2' => [OP::reverse(), OP::reindex(1), ReverseValues::class, Reindex::class];
+        
         yield 'Reverse_Shuffle' => [OP::reverse(), OP::shuffle(), Shuffle::class];
-        yield 'Reverse_Shuffle_chunked' => [OP::reverse(), OP::shuffle(3), Reverse::class, Shuffle::class];
+        yield 'Reverse_Shuffle_chunked' => [OP::reverse(), OP::shuffle(3), ReverseFull::class, Shuffle::class];
         yield 'Reverse_Sort' => [OP::reverse(), OP::sort(), Sort::class];
         yield 'Reverse_SortLimited' => [OP::reverse(), OP::sortLimited(3), SortLimited::class];
-        yield 'Reverse_Tail' => [OP::reverse(), OP::tail(6), Limit::class, Reverse::class];
+        yield 'Reverse_Tail' => [OP::reverse(), OP::tail(6), Limit::class, ReverseFull::class];
         yield 'Reverse_Filter_Reverse' => [OP::reverse(), OP::filter('is_string'), OP::reverse(), FilterOp::class];
         
-        yield 'Segregate_equal' => [OP::segregate(5), OP::tail(5), Segregate::class];
-        yield 'Segregate_greater' => [OP::segregate(7), OP::tail(5), Segregate::class, Skip::class];
-        yield 'Segregate_one_Shuffle' => [OP::segregate(1), OP::shuffle(), Segregate::class];
+        yield 'ReverseArray_Reindex_1' => [OP::reverseArray(), OP::reindex(), ReverseValues::class];
+        yield 'ReverseArray_Reindex_2' => [OP::reverseArray(), OP::reindex(1), ReverseValues::class, Reindex::class];
+        
+        yield 'ReverseValues_Reindex_1' => [OP::reverseValues(), OP::reindex(), ReverseValues::class];
+        yield 'ReverseValues_Reindex_2' => [OP::reverseValues(), OP::reindex(1), ReverseValues::class, Reindex::class];
+        
+        yield 'Segregate_1_Shuffle' => [OP::segregate(1), OP::shuffle(), Segregate::class];
+        yield 'Segregate_Tail_equal' => [OP::segregate(5), OP::tail(5), Segregate::class];
+        yield 'Segregate_Tail_greater' => [OP::segregate(7), OP::tail(5), Segregate::class, Skip::class];
         yield 'Segregate_Reindex_custom' => [OP::segregate(2), OP::reindex(1), Segregate::class, Reindex::class];
         yield 'Segregate_Reindex_default' => [OP::segregate(2), OP::reindex(), Segregate::class];
         
@@ -339,9 +409,28 @@ final class PipeTest extends TestCase
         yield 'Shuffle_HasEvery' => [OP::shuffle(), OP::hasEvery($stream, ['foo']), HasEvery::class];
         yield 'Shuffle_HasOnly' => [OP::shuffle(), OP::hasOnly($stream, ['foo']), HasOnly::class];
         yield 'Shuffle_Reverse' => [OP::shuffle(), OP::reverse(), Shuffle::class];
-        yield 'Shuffle_Shuffle' => [OP::shuffle(), OP::shuffle(), Shuffle::class];
         yield 'Shuffle_Sort' => [OP::shuffle(), OP::sort(), Sort::class];
         yield 'Shuffle_SortLimited' => [OP::shuffle(), OP::sortLimited(3), SortLimited::class];
+        
+        yield 'ShuffleAll_ShuffleAll' => [OP::shuffle(), OP::shuffle(), ShuffleAll::class];
+        yield 'ShuffleAll_ShuffleChunks' => [OP::shuffle(), OP::shuffle(2), ShuffleAll::class];
+        yield 'ShuffleAll_ShuffleArray' => [OP::shuffle(), OP::shuffleArray(), ShuffleArray::class];
+        yield 'ShuffleAll_ShuffleValues' => [OP::shuffle(), OP::shuffleValues(), ShuffleValues::class];
+        
+        yield 'ShuffleArray_ShuffleArray' => [OP::shuffleArray(), OP::shuffleArray(), ShuffleArray::class];
+        yield 'ShuffleArray_ShuffleValues' => [OP::shuffleArray(), OP::shuffleValues(), ShuffleValues::class];
+        yield 'ShuffleArray_ShuffleChunks' => [OP::shuffleArray(), OP::shuffle(2), ShuffleArray::class];
+        yield 'ShuffleArray_ShuffleAll' => [OP::shuffleArray(), OP::shuffle(), ShuffleArray::class];
+        
+        yield 'ShuffleChunks_ShuffleChunks' => [OP::shuffle(2), OP::shuffle(3), ShuffleChunks::class];
+        yield 'ShuffleChunks_ShuffleAll' => [OP::shuffle(2), OP::shuffle(), ShuffleAll::class];
+        yield 'ShuffleChunks_ShuffleArray' => [OP::shuffle(2), OP::shuffleArray(), ShuffleArray::class];
+        yield 'ShuffleChunks_ShuffleValues' => [OP::shuffle(2), OP::shuffleValues(), ShuffleValues::class];
+        
+        yield 'ShuffleValues_ShuffleArray' => [OP::shuffleValues(), OP::shuffleArray(), ShuffleValues::class];
+        yield 'ShuffleValues_ShuffleValues' => [OP::shuffleValues(), OP::shuffleValues(), ShuffleValues::class];
+        yield 'ShuffleValues_ShuffleChunks' => [OP::shuffleValues(), OP::shuffle(2), ShuffleValues::class];
+        yield 'ShuffleValues_ShuffleAll' => [OP::shuffleValues(), OP::shuffle(), ShuffleValues::class];
         
         yield 'SkipNth_2' => [OP::skipNth(2), EveryNth::class];
         yield 'SkipNth_3_SkipNth_2' => [OP::skipNth(3), OP::skipNth(2), EveryNth::class];
@@ -355,19 +444,25 @@ final class PipeTest extends TestCase
         yield 'Sort_Last' => [OP::sort(), OP::last($stream), SortLimited::class, First::class];
         yield 'Sort_Shuffle' => [OP::sort(), OP::shuffle(), Shuffle::class];
         yield 'Sort_Shuffle_chunked' => [OP::sort(), OP::shuffle(5), Sort::class, Shuffle::class];
+        yield 'Sort_Skip_Limit' => [OP::sort(), OP::skip(3), OP::limit(5), SortLimited::class];
         yield 'Sort_Sort' => [OP::sort(), OP::sort(), Sort::class];
         yield 'Sort_SortLimited' => [OP::sort(), OP::sortLimited(15), SortLimited::class];
-        yield 'Sort_Tail' => [OP::sort(), OP::tail(5), SortLimited::class, Reverse::class];
+        yield 'Sort_Tail' => [OP::sort(), OP::tail(5), SortLimited::class];
         
-        yield 'SortLimited_equal' => [OP::sortLimited(5), OP::tail(5), SortLimited::class];
-        yield 'SortLimited_greater' => [OP::sortLimited(7), OP::tail(5), SortLimited::class, Skip::class];
-        yield 'SortLimited_one_Shuffle' => [OP::sortLimited(1), OP::shuffle(), SortLimited::class];
         yield 'SortLimited_First' => [
             OP::sortLimited(5), OP::first($stream), SingleSortLimited::class, First::class
         ];
-        yield 'SortLimited_Reverse' => [OP::sortLimited(1), OP::reverse(), SortLimited::class];
+        yield 'SortLimited_Reverse_one' => [OP::sortLimited(1), OP::reverse(), SortLimited::class];
+        yield 'SortLimited_Shuffle_one' => [OP::sortLimited(1), OP::shuffle(), SortLimited::class];
+        yield 'SortLimited_Tail_equal' => [OP::sortLimited(5), OP::tail(5), SortLimited::class];
+        yield 'SortLimited_Tail_greater' => [OP::sortLimited(7), OP::tail(5), SortLimited::class];
+        
+        yield 'SortLimited_1_Skip_0' => [OP::sortLimited(1), OP::skip(0), SortLimited::class];
+        yield 'SortLimited_1_Skip_1' => [OP::sortLimited(1), OP::skip(1), Limit::class];
+        yield 'SortLimited_2_Skip_1' => [OP::sortLimited(2), OP::skip(1), SortLimited::class];
         
         yield 'Tail_Last' => [OP::tail(3), OP::last($stream), Last::class];
+        yield 'Tail_Reverse' => [OP::tail(3), OP::reverse(), Tail::class];
         yield 'Tail_Tail' => [OP::tail(3), OP::tail(2), Tail::class];
         
         yield 'Tokenize_Reindex_custom' => [OP::tokenize(), OP::reindex(1), Tokenize::class, Reindex::class];
@@ -404,21 +499,22 @@ final class PipeTest extends TestCase
         
         yield 'Reverse_Unique_Shuffle_Filter' => [
             OP::reverse(), OP::unique(), OP::shuffle(), OP::filter('is_string'),
-            FilterOp::class, Reverse::class, Unique::class, Shuffle::class
+            FilterOp::class, ReverseFull::class, Unique::class, Shuffle::class
         ];
         
         yield 'Reverse_Unique_Shuffle_Filter_Filter' => [
             OP::reverse(), OP::unique(), OP::shuffle(), OP::filter('is_string'), OP::filter('is_int'),
-            FilterOp::class, Reverse::class, Unique::class, Shuffle::class
+            FilterOp::class, ReverseFull::class, Unique::class, Shuffle::class
         ];
         
         yield 'IsEmpty' => [
             OP::segregate(3), OP::categorize(Discriminators::byKey()), OP::classify(Discriminators::byKey()),
             OP::chunk(3), OP::chunkBy(Discriminators::byField('foo')), OP::flip(),
-            OP::mapFieldWhen('foo', 'is_string', Mappers::shuffle()), OP::flat(), OP::omitReps(),
+            OP::mapFieldWhen('foo', 'is_string', Mappers::shuffle()), OP::flat(), OP::omitReps(), OP::copyKeyToValue(),
             OP::mapKeyValue(static fn($v, $k): array => [$k => $v]), OP::gather(), OP::mapKey(Mappers::value()),
             OP::map('strtolower'), OP::reindex(), OP::reverse(), OP::scan(0, Reducers::sum()), OP::shuffle(),
-            OP::makeTuple(), OP::tail(4), OP::unique(), OP::sort(), OP::sortLimited(5), OP::isEmpty($stream),
+            OP::makeTuple(), OP::tail(4), OP::unique(), OP::sort(), OP::sortLimited(5), OP::copyValueToKey(),
+            OP::isEmpty($stream),
             IsEmpty::class
         ];
     }
@@ -621,6 +717,7 @@ final class PipeTest extends TestCase
         $this->sendToPipe([6, 2, 3, 8], $pipe, $signal);
 
         //then
+        self::assertFalse($isEmpty->value());
         self::assertFalse($isEmpty->get());
     }
     

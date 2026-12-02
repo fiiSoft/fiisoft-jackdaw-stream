@@ -2,7 +2,9 @@
 
 namespace FiiSoft\Jackdaw\Reducer;
 
-final class Longest implements Reducer
+use FiiSoft\Jackdaw\Reducer\Internal\StatelessReducer;
+
+final class Longest extends StatelessReducer
 {
     private ?string $result = null;
     

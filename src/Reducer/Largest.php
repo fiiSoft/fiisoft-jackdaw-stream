@@ -2,7 +2,9 @@
 
 namespace FiiSoft\Jackdaw\Reducer;
 
-final class Largest implements Reducer
+use FiiSoft\Jackdaw\Reducer\Internal\StatelessReducer;
+
+final class Largest extends StatelessReducer
 {
     /** @var \Countable|array<string|int, mixed>|null */
     private $result = null;

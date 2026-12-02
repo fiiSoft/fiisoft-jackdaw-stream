@@ -5,11 +5,12 @@ namespace FiiSoft\Jackdaw\Operation\Filtering;
 use FiiSoft\Jackdaw\Internal\Signal;
 use FiiSoft\Jackdaw\Operation\Filtering\FilterData\FilterFieldData;
 use FiiSoft\Jackdaw\Operation\Internal\BaseOperation;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\IsFilterBy;
 use FiiSoft\Jackdaw\Operation\Internal\Operations;
 use FiiSoft\Jackdaw\Operation\Internal\SingularOperation;
 use FiiSoft\Jackdaw\Operation\Operation;
 
-final class FilterByMany extends BaseOperation implements SingularOperation
+final class FilterByMany extends BaseOperation implements SingularOperation, IsFilterBy
 {
     /** @var FilterFieldData[] */
     private array $checks = [];

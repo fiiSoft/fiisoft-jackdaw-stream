@@ -14,10 +14,39 @@ final class TwoArgs extends GenericMapper
         return ($this->callable)($value, $key);
     }
     
-    protected function buildValueMapper(iterable $stream): iterable
+    /**
+     * @inheritDoc
+     */
+    public function mapKey($key, $value = null)
+    {
+        return ($this->callable)($key, $value);
+    }
+    
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $value) {
             yield $key => ($this->callable)($value, $key);
+        }
+    }
+    
+    protected function buildValueToKeyMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $key => $value) {
+            yield ($this->callable)($value, $key) => $value;
+        }
+    }
+    
+    protected function buildKeyToKeyMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $key => $value) {
+            yield ($this->callable)($key, $value) => $value;
+        }
+    }
+    
+    protected function buildKeyToValueMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $key => $value) {
+            yield $key => ($this->callable)($key, $value);
         }
     }
 }

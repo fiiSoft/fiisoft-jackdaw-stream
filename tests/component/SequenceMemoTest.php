@@ -3,13 +3,14 @@
 namespace FiiSoft\Test\Jackdaw;
 
 use FiiSoft\Jackdaw\Exception\InvalidParamException;
+use FiiSoft\Jackdaw\Filter\Filters;
 use FiiSoft\Jackdaw\Internal\Helper;
 use FiiSoft\Jackdaw\Matcher\MatchBy;
-use FiiSoft\Jackdaw\Memo\Inspector\SequenceIsEmpty;
-use FiiSoft\Jackdaw\Memo\Inspector\SequenceIsFull;
-use FiiSoft\Jackdaw\Memo\Inspector\SequenceLengthIs;
+use FiiSoft\Jackdaw\Memo\Inspector\Inspectors;
 use FiiSoft\Jackdaw\Memo\Memo;
+use FiiSoft\Jackdaw\Memo\SequenceInspector;
 use FiiSoft\Jackdaw\Memo\SequenceMemo;
+use FiiSoft\Jackdaw\Published\SequenceInspectorApi;
 use FiiSoft\Jackdaw\Reducer\Reducers;
 use FiiSoft\Jackdaw\ValueRef\IntNum;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -47,13 +48,13 @@ final class SequenceMemoTest extends TestCase
         $sequence = $this->sequence(2);
         
         //when
-        $sequence->write('a', 4);
+        $sequence->add('a');
         
         //then
         self::assertSame(1, $sequence->count());
         
         //when
-        $sequence->write('b', 1);
+        $sequence->add('b');
         
         //then
         self::assertSame(2, $sequence->count());
@@ -65,7 +66,7 @@ final class SequenceMemoTest extends TestCase
         $sequence = $this->limitedSequence();
         
         //when
-        $sequence->write('a', 1);
+        $sequence->add('a');
         
         //then
         self::assertSame(3, $sequence->count());
@@ -77,7 +78,7 @@ final class SequenceMemoTest extends TestCase
         $sequence = $this->sequence(3);
         
         //when
-        $sequence->write('a', 4);
+        $sequence->add('a');
         
         //then
         self::assertFalse($sequence->isEmpty());
@@ -88,10 +89,10 @@ final class SequenceMemoTest extends TestCase
         $sequence = $this->sequence(2);
         self::assertFalse($sequence->isFull());
         
-        $sequence->write('a', 4);
+        $sequence->add('a');
         self::assertFalse($sequence->isFull());
         
-        $sequence->write('b', 2);
+        $sequence->add('b');
         self::assertTrue($sequence->isFull());
     }
     
@@ -101,7 +102,7 @@ final class SequenceMemoTest extends TestCase
         $sequence = $this->sequence();
         
         //when
-        $sequence->write('a', 4);
+        $sequence->add('a');
         
         //then
         self::assertFalse($sequence->isFull());
@@ -795,32 +796,91 @@ final class SequenceMemoTest extends TestCase
         self::assertFalse($foo->equals($this->sequence()->inspect($callable)));
     }
     
+    public function test_ExternalSequenceInspector_equals(): void
+    {
+        $external = new class implements SequenceInspectorApi {
+            public function inspect(SequenceMemo $sequence): bool {
+                return $sequence->valueOf(0) === $sequence->valueOf(-1);
+            }
+        };
+        
+        $inspector1 = Inspectors::wrap($external);
+        $inspector2 = Inspectors::wrap($external);
+        
+        $inspector3 = Inspectors::wrap(new class implements SequenceInspectorApi {
+            public function inspect(SequenceMemo $sequence): bool {
+                return $sequence->valueOf(0) === $sequence->valueOf(-1);
+            }
+        });
+        
+        self::assertTrue($inspector1->equals($inspector1));
+        self::assertTrue($inspector1->equals($inspector2));
+        
+        self::assertFalse($inspector1->equals($inspector3));
+    }
+    
     public function test_SequenceLengthIs_equals(): void
     {
         $noooo = 5;
         
         $seq = $this->sequence();
-        $foo = $seq->inspect(new SequenceLengthIs(5));
+        $foo = $seq->inspect(Inspectors::lengthIs(5));
         
         self::assertTrue($foo->equals($foo));
-        self::assertTrue($foo->equals($seq->inspect(new SequenceLengthIs(5))));
-        self::assertTrue($foo->equals($seq->inspect(new SequenceLengthIs(IntNum::constant(5)))));
+        self::assertTrue($foo->equals($seq->inspect(Inspectors::lengthIs(5))));
+        self::assertTrue($foo->equals($seq->inspect(Inspectors::lengthIs(IntNum::constant(5)))));
         
-        self::assertFalse($foo->equals($seq->inspect(new SequenceLengthIs(IntNum::readFrom($noooo)))));
-        self::assertFalse($foo->equals($this->sequence()->inspect(new SequenceLengthIs(5))));
-        self::assertFalse($foo->equals($seq->inspect(new SequenceIsEmpty())));
+        self::assertFalse($foo->equals($seq->inspect(Inspectors::lengthIs(IntNum::readFrom($noooo)))));
+        self::assertFalse($foo->equals($this->sequence()->inspect(Inspectors::lengthIs(5))));
+        self::assertFalse($foo->equals($seq->inspect(Inspectors::isEmpty())));
     }
     
     public function test_SequenceIsEmpty_equals(): void
     {
         $seq = $this->sequence();
-        $foo = $seq->inspect(new SequenceIsEmpty());
+        $foo = $seq->inspect(Inspectors::isEmpty());
         
         self::assertTrue($foo->equals($foo));
-        self::assertTrue($foo->equals($seq->inspect(new SequenceIsEmpty())));
+        self::assertTrue($foo->equals($seq->inspect(Inspectors::isEmpty())));
         
-        self::assertFalse($foo->equals($seq->inspect(new SequenceIsFull())));
-        self::assertFalse($foo->equals($this->sequence()->inspect(new SequenceIsEmpty())));
+        self::assertFalse($foo->equals($seq->inspect(Inspectors::isFull())));
+        self::assertFalse($foo->equals($this->sequence()->inspect(Inspectors::isEmpty())));
+    }
+    
+    public function test_SequenceIsNotEmpty_equals(): void
+    {
+        $seq = $this->sequence();
+        $foo = $seq->inspect(Inspectors::isNotEmpty());
+        
+        self::assertTrue($foo->equals($foo));
+        self::assertTrue($foo->equals($seq->inspect(Inspectors::isNotEmpty())));
+        
+        self::assertFalse($foo->equals($seq->inspect(Inspectors::isFull())));
+        self::assertFalse($foo->equals($this->sequence()->inspect(Inspectors::isNotEmpty())));
+    }
+    
+    public function test_SequenceIsFull_equals(): void
+    {
+        $seq = $this->sequence(3);
+        $foo = $seq->inspect(Inspectors::isFull());
+        
+        self::assertTrue($foo->equals($foo));
+        self::assertTrue($foo->equals($seq->inspect(Inspectors::isFull())));
+        
+        self::assertFalse($foo->equals($seq->inspect(Inspectors::isEmpty())));
+        self::assertFalse($foo->equals($this->sequence()->inspect(Inspectors::isFull())));
+    }
+    
+    public function test_SequenceIsNotFull_equals(): void
+    {
+        $seq = $this->sequence(3);
+        $foo = $seq->inspect(Inspectors::isNotFull());
+        
+        self::assertTrue($foo->equals($foo));
+        self::assertTrue($foo->equals($seq->inspect(Inspectors::isNotFull())));
+        
+        self::assertFalse($foo->equals($seq->inspect(Inspectors::isEmpty())));
+        self::assertFalse($foo->equals($this->sequence()->inspect(Inspectors::isNotFull())));
     }
     
     public function test_sequence_value_equals(): void
@@ -967,14 +1027,14 @@ final class SequenceMemoTest extends TestCase
         $reducer1 = static fn(int $acc, int $v): int => $acc + $v;
         $reducer2 = Reducers::sum();
         
-        $sequence->write(1, 'a');
-        $sequence->write(2, 'b');
+        $sequence->add(1);
+        $sequence->add(2);
         
         self::assertSame(3, $sequence->reduce($reducer1));
         self::assertSame(3, $sequence->reduce($reducer2));
         
-        $sequence->write(3, 'c');
-        $sequence->write(4, 'd');
+        $sequence->add(3);
+        $sequence->add(4);
         
         self::assertSame(10, $sequence->reduce($reducer1));
         self::assertSame(10, $sequence->reduce($reducer2));
@@ -1000,6 +1060,417 @@ final class SequenceMemoTest extends TestCase
         $this->expectExceptionObject(InvalidParamException::describe('Reducer', 'this_is_not_callable'));
         
         $this->sequence()->reduce('this_is_not_callable');
+    }
+    
+    public function test_finite_sequence_can_tell_what_is_its_max_length(): void
+    {
+        $sequence = $this->sequence(10);
+        self::assertSame(10, $sequence->maxLength());
+        
+        $sequence->append([1, 2, 3]);
+        self::assertSame(10, $sequence->maxLength());
+    }
+    
+    public function test_infinite_sequence_cannot_tell_what_is_its_max_length(): void
+    {
+        $sequence = $this->infiniteSequence();
+        self::assertNull($sequence->maxLength());
+        
+        $sequence->append([1, 2, 3]);
+        self::assertNull($sequence->maxLength());
+    }
+    
+    public function test_inspector_sequence_is_empty(): void
+    {
+        $sequence = $this->sequence();
+        $isEmpty = $sequence->inspect(Inspectors::isEmpty());
+        
+        self::assertTrue($isEmpty->evaluate());
+        
+        $sequence->add(1);
+        
+        self::assertFalse($isEmpty->evaluate());
+    }
+    
+    public function test_inspector_sequence_is_not_empty(): void
+    {
+        $sequence = $this->sequence();
+        $isNotEmpty = $sequence->inspect(Inspectors::isNotEmpty());
+        
+        self::assertFalse($isNotEmpty->evaluate());
+        
+        $sequence->write(1, 1);
+        
+        self::assertTrue($isNotEmpty->evaluate());
+    }
+    
+    public function test_inspector_sequence_is_full(): void
+    {
+        $sequence = $this->sequence(3);
+        $isFull = $sequence->inspect(Inspectors::isFull());
+        
+        self::assertFalse($isFull->evaluate());
+        
+        $sequence->append([1, 2, 3]);
+        
+        self::assertTrue($isFull->evaluate());
+    }
+    
+    public function test_inspector_sequence_is_not_full(): void
+    {
+        $sequence = $this->sequence(3);
+        $isNotFull = $sequence->inspect(Inspectors::isNotFull());
+        
+        self::assertTrue($isNotFull->evaluate());
+        
+        $sequence->append([1, 2, 3]);
+        
+        self::assertFalse($isNotFull->evaluate());
+    }
+    
+    /**
+     * @dataProvider getDataForTestNegateInspectors
+     */
+    #[DataProvider('getDataForTestNegateInspectors')]
+    public function test_negate_inspectors(SequenceInspector $inspector): void
+    {
+        $negation = $inspector->negate();
+        $doubleNegation = $negation->negate();
+        
+        self::assertFalse($inspector->equals($negation));
+        self::assertTrue($inspector->equals($doubleNegation));
+        
+        $sequence = $this->sequence(5);
+        $sequence->append([1, 2, 3]);
+        
+        $result1 = $sequence->inspect($inspector)->evaluate();
+        $result2 = $sequence->inspect($negation)->evaluate();
+        $result3 = $sequence->inspect($doubleNegation)->evaluate();
+        
+        self::assertNotSame($result1, $result2);
+        self::assertSame($result1, $result3);
+    }
+    
+    public static function getDataForTestNegateInspectors(): \Generator
+    {
+        yield 'isEmpty' => [Inspectors::isEmpty()];
+        yield 'isNotEmpty' => [Inspectors::isNotEmpty()];
+        yield 'isFull' => [Inspectors::isFull()];
+        yield 'isNotFull' => [Inspectors::isNotFull()];
+        yield 'lengthIs3' => [Inspectors::lengthIs(3)];
+        yield 'lengthIs2' => [Inspectors::lengthIs(2)];
+        yield 'allValuesTheSame' => [Inspectors::allValuesAreTheSame()];
+        yield 'allValuesDifferent' => [Inspectors::allValuesAreDifferent()];
+        yield 'keysAndValuesMakePairs' => [Inspectors::keysAndValuesMakePairs()];
+    }
+    
+    public function test_logic_inspectors_and_negate(): void
+    {
+        $this->performTest204(Inspectors::isFull()->and(Inspectors::keysAndValuesMakePairs())->negate());
+    }
+    
+    public function test_logic_inspectors_or(): void
+    {
+        $this->performTest204(Inspectors::isNotFull()->or(Inspectors::NOT(Inspectors::keysAndValuesMakePairs())));
+    }
+    
+    public function test_logic_inspectors_orNot(): void
+    {
+        $this->performTest204(Inspectors::isNotFull()->orNot(Inspectors::keysAndValuesMakePairs()));
+    }
+    
+    private function performTest204(SequenceInspector $inspector): void
+    {
+        $sequence = $this->sequence(3);
+        $predicate = $sequence->inspect($inspector);
+        
+        $data = [0, 1, 1, 3, 4, 0, 6, 7, 8, 9, 0, 11];
+        
+        while ($predicate->evaluate()) {
+            $key = \array_key_first($data);
+            $value = $data[$key];
+            unset($data[$key]);
+            
+            $sequence->write($value, $key);
+        }
+        
+        self::assertSame([6 => 6, 7, 8], $sequence->toArray());
+    }
+    
+    public function test_logic_inspectors_or_negate(): void
+    {
+        $inspector = Inspectors::isFull()
+            ->or(Inspectors::wrap(static fn(SequenceMemo $seq): bool => $seq->valueOf(-1) === 0))
+            ->negate();
+        
+        $this->performTest205($inspector);
+    }
+    
+    public function test_logic_inspectors_andNot(): void
+    {
+        $inspector = Inspectors::isNotFull()
+            ->andNot(Inspectors::wrap(static fn(SequenceMemo $seq): bool => $seq->valueOf(-1) === 0));
+        
+        $this->performTest205($inspector);
+    }
+    
+    private function performTest205(SequenceInspector $inspector): void
+    {
+        $data = [9, 1, 1, 3, 4, 0, 6, 7, 8, 9, 0, 11];
+        
+        $sequence = $this->sequence(\count($data));
+        $predicate = $sequence->inspect($inspector);
+        
+        do {
+            $key = \array_key_first($data);
+            $value = $data[$key];
+            unset($data[$key]);
+            
+            $sequence->write($value, $key);
+        } while ($predicate->evaluate());
+        
+        self::assertSame([9, 1, 1, 3, 4, 0], $sequence->toArray());
+    }
+    
+    public function test_callable_inspector_equals(): void
+    {
+        $callable = static fn(SequenceMemo $seq): bool => $seq->count() <= 50;
+        
+        $inspector1 = Inspectors::wrap($callable);
+        $inspector2 = Inspectors::wrap($callable);
+        $inspector3 = Inspectors::wrap(static fn(SequenceMemo $seq): bool => $seq->count() <= 50);
+        
+        self::assertTrue($inspector1->equals($inspector1));
+        self::assertTrue($inspector1->equals($inspector2));
+        self::assertFalse($inspector1->equals($inspector3));
+        self::assertFalse($inspector1->equals(Inspectors::isFull()));
+    }
+    
+    public function test_use_of_instance_of_external_inspector(): void
+    {
+        $inspector = Inspectors::isFull()->and(
+            Inspectors::wrap(new class implements SequenceInspectorApi {
+                public function inspect(SequenceMemo $sequence): bool {
+                    return $sequence->valueOf(0) === $sequence->valueOf(-1);
+                }
+            })
+        );
+        
+        $sequence = $this->sequence(5);
+        $predicate = $sequence->inspect($inspector);
+        
+        foreach ([1, 2, 1, 3, 4, 1, 5, 3, 1, 5, 7] as $key => $value) {
+            $sequence->write($value, $key);
+            
+            if ($predicate->evaluate()) {
+                break;
+            }
+        }
+        
+        self::assertSame([3 => 3, 4, 1, 5, 3], $sequence->toArray());
+    }
+    
+    public function test_inspectors_wrap_returns_SequenceInspector_object(): void
+    {
+        $inspector = Inspectors::isEmpty();
+        
+        $wrapped = Inspectors::wrap($inspector);
+        
+        self::assertSame($inspector, $wrapped);
+    }
+    
+    public function test_inspetors_wrap_throws_excetion_when_param_is_invalid(): void
+    {
+        $this->expectExceptionObject(InvalidParamException::describe('inspector', Filters::isEmpty()));
+        
+        Inspectors::wrap(Filters::isEmpty());
+    }
+    
+    public function test_inspector_allValuesAreTheSame_returns_true_when_number_of_elements_is_less_than_2(): void
+    {
+        $inspector = Inspectors::allValuesAreTheSame();
+        $sequence = $this->sequence();
+        
+        self::assertTrue($inspector->inspect($sequence));
+        
+        $sequence->add(1);
+        self::assertTrue($inspector->inspect($sequence));
+        
+        $sequence->add(2);
+        self::assertFalse($inspector->inspect($sequence));
+    }
+    
+    public function test_inspector_allValuesAreDifferent_returns_true_when_number_of_elements_is_less_than_2(): void
+    {
+        $inspector = Inspectors::allValuesAreDifferent();
+        $sequence = $this->sequence();
+        
+        self::assertTrue($inspector->inspect($sequence));
+        
+        $sequence->add(1);
+        self::assertTrue($inspector->inspect($sequence));
+        
+        $sequence->add(1);
+        self::assertFalse($inspector->inspect($sequence));
+    }
+    
+    public function test_sequence_inspector_AND_throws_exception_when_list_of_arguments_is_invalid(): void
+    {
+        $this->expectExceptionObject(InvalidParamException::byName('inspectors'));
+        
+        $inspector = Inspectors::isFull();
+        
+        Inspectors::AND($inspector, $inspector);
+    }
+    
+    public function test_sequence_inspector_OR_throws_exception_when_list_of_arguments_is_invalid(): void
+    {
+        $this->expectExceptionObject(InvalidParamException::byName('inspectors'));
+        
+        $inspector = Inspectors::isFull();
+        
+        Inspectors::OR($inspector, $inspector);
+    }
+    
+    public function test_compose_sequence_logic_inspector_which_doesnt_make_sense(): void
+    {
+        $inspector = Inspectors::isFull()->and(Inspectors::isEmpty());
+        $inspector = Inspectors::AND($inspector, $inspector);
+        
+        $sequence = $this->sequence(2);
+        self::assertFalse($inspector->inspect($sequence));
+        
+        $sequence->add(1);
+        self::assertFalse($inspector->inspect($sequence));
+        
+        $sequence->add(1);
+        self::assertFalse($inspector->inspect($sequence));
+    }
+    
+    public function test_logic_sequence_inspector_equals(): void
+    {
+        $inspector1 = Inspectors::isFull()->and(Inspectors::isNotEmpty());
+        self::assertTrue($inspector1->equals($inspector1));
+        
+        $inspector2 = Inspectors::isFull()->and(Inspectors::isNotEmpty());
+        self::assertTrue($inspector1->equals($inspector2));
+        
+        $inspector3 = $inspector2->and(Inspectors::isNotFull());
+        self::assertFalse($inspector1->equals($inspector3));
+        
+        $inspector4 = Inspectors::isFull()->and(Inspectors::isEmpty());
+        self::assertFalse($inspector1->equals($inspector4));
+        
+        self::assertFalse($inspector1->equals(Inspectors::isFull()));
+    }
+    
+    public function test_inspector_NOT_equals(): void
+    {
+        $inspector1 = Inspectors::lengthIs(5)->negate();
+        $inspector2 = Inspectors::lengthIs(5)->negate();
+        $inspector3 = Inspectors::lengthIs(3)->negate();
+        $inspector4 = Inspectors::isFull()->negate();
+        
+        self::assertTrue($inspector1->equals($inspector1));
+        self::assertTrue($inspector1->equals($inspector2));
+        
+        self::assertFalse($inspector1->equals($inspector3));
+        self::assertFalse($inspector1->equals($inspector4));
+    }
+    
+    public function test_length_inspectors(): void
+    {
+        $sequence = $this->sequence(5);
+        
+        $isEmpty = $sequence->inspect(Inspectors::isEmpty());
+        $isFull = $sequence->inspect(Inspectors::isFull());
+        $lengthIs3 = $sequence->inspect(Inspectors::lengthIs(3));
+        $lengthIsAtLeast2 = $sequence->inspect(Inspectors::lengthIsAtLeast(2));
+        $lengthIsAtMost4 = $sequence->inspect(Inspectors::lengthIsAtMost(4));
+        $lengthIsBetween1And3 = $sequence->inspect(Inspectors::lengthIsBetween(1, 3));
+        
+        self::assertTrue($isEmpty->evaluate());
+        self::assertFalse($isFull->evaluate());
+        self::assertFalse($lengthIs3->evaluate());
+        self::assertFalse($lengthIsAtLeast2->evaluate());
+        self::assertTrue($lengthIsAtMost4->evaluate());
+        self::assertFalse($lengthIsBetween1And3->evaluate());
+        
+        $sequence->add('1st');
+        
+        self::assertFalse($isEmpty->evaluate());
+        self::assertFalse($isFull->evaluate());
+        self::assertFalse($lengthIs3->evaluate());
+        self::assertFalse($lengthIsAtLeast2->evaluate());
+        self::assertTrue($lengthIsAtMost4->evaluate());
+        self::assertTrue($lengthIsBetween1And3->evaluate());
+        
+        $sequence->add('2nd');
+        
+        self::assertFalse($isEmpty->evaluate());
+        self::assertFalse($isFull->evaluate());
+        self::assertFalse($lengthIs3->evaluate());
+        self::assertTrue($lengthIsAtLeast2->evaluate());
+        self::assertTrue($lengthIsAtMost4->evaluate());
+        self::assertTrue($lengthIsBetween1And3->evaluate());
+        
+        $sequence->add('3rd');
+        
+        self::assertFalse($isEmpty->evaluate());
+        self::assertFalse($isFull->evaluate());
+        self::assertTrue($lengthIs3->evaluate());
+        self::assertTrue($lengthIsAtLeast2->evaluate());
+        self::assertTrue($lengthIsAtMost4->evaluate());
+        self::assertTrue($lengthIsBetween1And3->evaluate());
+        
+        $sequence->add('4th');
+        
+        self::assertFalse($isEmpty->evaluate());
+        self::assertFalse($isFull->evaluate());
+        self::assertFalse($lengthIs3->evaluate());
+        self::assertTrue($lengthIsAtLeast2->evaluate());
+        self::assertTrue($lengthIsAtMost4->evaluate());
+        self::assertFalse($lengthIsBetween1And3->evaluate());
+        
+        $sequence->add('5th');
+        
+        self::assertFalse($isEmpty->evaluate());
+        self::assertTrue($isFull->evaluate());
+        self::assertFalse($lengthIs3->evaluate());
+        self::assertTrue($lengthIsAtLeast2->evaluate());
+        self::assertFalse($lengthIsAtMost4->evaluate());
+        self::assertFalse($lengthIsBetween1And3->evaluate());
+    }
+    
+    public function test_lengthIsAtLeast_equals(): void
+    {
+        $inspector = Inspectors::lengthIsAtLeast(1);
+        
+        self::assertTrue($inspector->equals($inspector));
+        self::assertTrue($inspector->equals(Inspectors::lengthIsAtLeast(1)));
+        self::assertFalse($inspector->equals(Inspectors::lengthIsAtLeast(2)));
+        self::assertFalse($inspector->equals(Inspectors::isFull()));
+    }
+    
+    public function test_lengthIsAtMostEast_equals(): void
+    {
+        $inspector = Inspectors::lengthIsAtMost(1);
+        
+        self::assertTrue($inspector->equals($inspector));
+        self::assertTrue($inspector->equals(Inspectors::lengthIsAtMost(1)));
+        self::assertFalse($inspector->equals(Inspectors::lengthIsAtMost(2)));
+        self::assertFalse($inspector->equals(Inspectors::isFull()));
+    }
+    
+    public function test_lengthIsBetween_equals(): void
+    {
+        $inspector = Inspectors::lengthIsBetween(1, 2);
+        
+        self::assertTrue($inspector->equals($inspector));
+        self::assertTrue($inspector->equals(Inspectors::lengthIsBetween(1, 2)));
+        self::assertFalse($inspector->equals(Inspectors::lengthIsBetween(1, 3)));
+        self::assertFalse($inspector->equals(Inspectors::lengthIsBetween(0, 2)));
+        self::assertFalse($inspector->equals(Inspectors::isFull()));
     }
     
     private function limitedSequence(): SequenceMemo

@@ -3,9 +3,9 @@
 namespace FiiSoft\Jackdaw\Mapper;
 
 use FiiSoft\Jackdaw\Internal\Helper;
-use FiiSoft\Jackdaw\Mapper\Internal\StateMapper;
+use FiiSoft\Jackdaw\Mapper\Internal\BaseMapper;
 
-final class Complete extends StateMapper
+final class Complete extends BaseMapper
 {
     private Mapper $mapper;
     
@@ -14,7 +14,7 @@ final class Complete extends StateMapper
     
     /**
      * @param string|int $field
-     * @param MapperReady|callable|iterable|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
      */
     public function __construct($field, $mapper)
     {
@@ -41,7 +41,26 @@ final class Complete extends StateMapper
         ];
     }
     
-    protected function buildValueMapper(iterable $stream): iterable
+    /**
+     * @inheritDoc
+     */
+    public function mapKey($key, $value = null)
+    {
+        if (\is_array($key) || $key instanceof \ArrayAccess) {
+            if (!isset($key[$this->field])) {
+                $key[$this->field] = $this->mapper->mapKey($key, $value);
+            }
+            
+            return $key;
+        }
+        
+        return [
+            $key => $key,
+            $this->field => $this->mapper->mapKey($key, $value),
+        ];
+    }
+    
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $value) {
             if (\is_array($value) || $value instanceof \ArrayAccess) {
@@ -57,5 +76,13 @@ final class Complete extends StateMapper
             
             yield $key => $value;
         }
+    }
+    
+    public function equals(Mapper $other): bool
+    {
+        return $other === $this || $other instanceof $this
+            && $other->mapperMode === $this->mapperMode
+            && $other->field === $this->field
+            && $other->mapper->equals($this->mapper);
     }
 }

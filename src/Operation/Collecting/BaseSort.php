@@ -8,7 +8,7 @@ use FiiSoft\Jackdaw\Internal\DataAware;
 use FiiSoft\Jackdaw\Internal\Item;
 use FiiSoft\Jackdaw\Internal\Signal;
 use FiiSoft\Jackdaw\Operation\Internal\BaseOperation;
-use FiiSoft\Jackdaw\Producer\Internal\ForwardItemsIterator;
+use FiiSoft\Jackdaw\Operation\Internal\ItemIterator\ItemsIterator;
 use FiiSoft\Jackdaw\Producer\Producers;
 
 /**
@@ -27,7 +27,7 @@ abstract class BaseSort extends BaseOperation
             $this->next->setCollectedItems($items);
             $producer = Producers::getAdapter([]);
         } else {
-            $producer = new ForwardItemsIterator($items);
+            $producer = ItemsIterator::normal($items);
         }
         
         $signal->restartWith($producer, $this->next);

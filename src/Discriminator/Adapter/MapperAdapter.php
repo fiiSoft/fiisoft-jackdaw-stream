@@ -21,4 +21,9 @@ final class MapperAdapter implements Discriminator
     {
         return $this->mapper->map($value, $key);
     }
+    
+    public function equals(Discriminator $other): bool
+    {
+        return $other === $this || $other instanceof $this && $other->mapper->equals($this->mapper);
+    }
 }

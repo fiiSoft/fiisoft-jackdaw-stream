@@ -21,7 +21,19 @@ final class ToBoolFields extends ToBool
         return $value;
     }
     
-    protected function buildValueMapper(iterable $stream): iterable
+    /**
+     * @inheritDoc
+     */
+    public function mapKey($key, $value = null)
+    {
+        foreach ($this->fields as $field) {
+            $key[$field] = (bool) $key[$field];
+        }
+        
+        return $key;
+    }
+    
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $value) {
             foreach ($this->fields as $field) {

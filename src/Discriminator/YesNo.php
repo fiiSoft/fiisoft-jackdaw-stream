@@ -53,4 +53,12 @@ final class YesNo implements Discriminator
     {
         return $this->discriminator->classify($value, $key) ? $this->yes : $this->no;
     }
+    
+    public function equals(Discriminator $other): bool
+    {
+        return $other === $this || $other instanceof $this
+            && $other->yes === $this->yes
+            && $other->no === $this->no
+            && $other->discriminator->equals($this->discriminator);
+    }
 }

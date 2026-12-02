@@ -16,9 +16,11 @@ use FiiSoft\Jackdaw\Memo\Memo;
 use FiiSoft\Jackdaw\Operation\Collecting\Fork\Adapter\IdleForkHandler;
 use FiiSoft\Jackdaw\Operation\Exception\OperationExceptionFactory;
 use FiiSoft\Jackdaw\Operation\Special\Assert\AssertionFailed;
+use FiiSoft\Jackdaw\Producer\Producer;
 use FiiSoft\Jackdaw\Producer\Producers;
 use FiiSoft\Jackdaw\Reducer\Reducers;
 use FiiSoft\Jackdaw\Stream;
+use FiiSoft\Jackdaw\ValueRef\IntNum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -50,7 +52,7 @@ final class StreamHTest extends TestCase
     public function test_mapper_skip_reindex_keys(): void
     {
         $result = Stream::from(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'])
-            ->mapKey(Mappers::value())
+            ->copyValueToKey()
             ->chunk(4)
             ->map(Mappers::skip(1, true))
             ->toArray();
@@ -65,7 +67,7 @@ final class StreamHTest extends TestCase
     public function test_mapper_limit_keep_keys(): void
     {
         $result = Stream::from(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'])
-            ->mapKey(Mappers::value())
+            ->copyValueToKey()
             ->chunk(4)
             ->map(Mappers::limit(3))
             ->toArray();
@@ -126,7 +128,7 @@ final class StreamHTest extends TestCase
         ], $result);
     }
     
-    public function test_slice_with_onerror_handler(): void
+    public function test_slice_alternative(): void
     {
         $result = Stream::from(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'])
             ->onError(OnError::abort())
@@ -163,12 +165,12 @@ final class StreamHTest extends TestCase
         $this->performTest050(false);
     }
     
-    public function test_two_slice_mappers_with_other_mappers_between_them_with_onerror_handler(): void
+    public function test_two_slice_mappers_with_other_mappers_between_them_alternative(): void
     {
         $this->performTest050(true);
     }
     
-    private function performTest050(bool $onError): void
+    private function performTest050(bool $alternative): void
     {
         $stream = Stream::from(['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'])
             ->mapKey(Mappers::value())
@@ -178,7 +180,7 @@ final class StreamHTest extends TestCase
             ->map(Mappers::forEach('\strtoupper'))
             ->map(Mappers::skip(1));
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -232,16 +234,16 @@ final class StreamHTest extends TestCase
         $this->performTest051(false);
     }
     
-    public function test_stream_skipNth_3_with_onerror_handler(): void
+    public function test_stream_skipNth_3_alternative(): void
     {
         $this->performTest051(true);
     }
     
-    private function performTest051(bool $onError): void
+    private function performTest051(bool $alternative): void
     {
         $stream = Stream::from([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15])->skipNth(3);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         
@@ -346,12 +348,12 @@ final class StreamHTest extends TestCase
         $this->performTest052(false);
     }
     
-    public function test_forkMatch_simple_with_onerror_handler(): void
+    public function test_forkMatch_simple_alternative(): void
     {
         $this->performTest052(true);
     }
     
-    private function performTest052(bool $onError): void
+    private function performTest052(bool $alternative): void
     {
         $stream = Stream::from([6, 4, 3, 2, 4, 5, 7, 6, 7, 8, 6, 5, 3, 3, 5, 2, 4, 1, 3, 5, 5, 3, 2, 4, 4, 5, 8, 9])
             ->forkMatch(
@@ -362,7 +364,7 @@ final class StreamHTest extends TestCase
                 ]
             );
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -377,12 +379,12 @@ final class StreamHTest extends TestCase
         $this->performTest053(false);
     }
     
-    public function test_forkMatch_sophisticated_with_onerror_handler(): void
+    public function test_forkMatch_sophisticated_alternative(): void
     {
         $this->performTest053(true);
     }
     
-    private function performTest053(bool $onError): void
+    private function performTest053(bool $alternative): void
     {
         $discriminator = static function ($value): string {
             if (\is_string($value)) {
@@ -411,7 +413,7 @@ final class StreamHTest extends TestCase
                 new IdleForkHandler()
             );
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -442,7 +444,7 @@ final class StreamHTest extends TestCase
             ->run();
     }
     
-    public function test_forkMatch_throws_exception_when_handler_is_missing_with_onerror_handler(): void
+    public function test_forkMatch_throws_exception_when_handler_is_missing_alternative(): void
     {
         $result = Stream::from([5, 2, 3, 'a', 1, 4])
             ->onError(OnError::skip())
@@ -469,18 +471,18 @@ final class StreamHTest extends TestCase
         $this->performTest054(false);
     }
     
-    public function test_iterating_of_collectKey_with_onerror_handler(): void
+    public function test_iterating_of_collectKey_alternative(): void
     {
         $this->performTest054(true);
     }
     
-    private function performTest054(bool $onError): void
+    private function performTest054(bool $alternative): void
     {
         $keys = ['a', 'b', 'c', 'd', 'e', 'f'];
         
         $stream = Stream::from(\array_flip($keys));
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -501,19 +503,19 @@ final class StreamHTest extends TestCase
         $this->performTest055(false);
     }
     
-    public function test_iterating_of_collectValues_with_onerror_handler(): void
+    public function test_iterating_of_collectValues_alternative(): void
     {
         $this->performTest055(true);
     }
     
-    private function performTest055(bool $onError): void
+    private function performTest055(bool $alternative): void
     {
         $data = [5 => 'a', 2 => 'b', 4 => 'c', 1 => 'd', 3 => 'e', 6 => 'f'];
         $values = \array_values($data);
         
         $stream = Stream::from($data);
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -568,7 +570,7 @@ final class StreamHTest extends TestCase
         self::assertSame(['a', 'b', 'c', 'd', 'e'], $stream->get());
     }
     
-    public function test_iterate_stream_without_any_values_with_onerror_handler(): void
+    public function test_iterate_stream_without_any_values_alternative(): void
     {
         self::assertEmpty(\iterator_to_array(Stream::from(['a', 'b', 'c'])->onError(OnError::abort())->onlyIntegers()));
     }
@@ -580,7 +582,7 @@ final class StreamHTest extends TestCase
         self::assertSame(['a', 'b', 'c', 'd', 'e'], \iterator_to_array($stream));
     }
     
-    public function test_iterate_stream_with_onerror_handler_and_failed_assertion(): void
+    public function test_iterate_stream_alternative_and_failed_assertion(): void
     {
         $this->expectExceptionObject(AssertionFailed::exception(null, 2, Check::VALUE));
         
@@ -595,7 +597,7 @@ final class StreamHTest extends TestCase
         self::assertSame(1, $counter);
     }
     
-    public function test_limit_0_should_execute_stream_with_onerror_handler(): void
+    public function test_limit_0_should_execute_stream_alternative(): void
     {
         $actual = Stream::from([1, 2, 3, 4, 5])->onError(OnError::abort())->countIn($counter)->limit(0)->toArray();
         
@@ -665,7 +667,7 @@ final class StreamHTest extends TestCase
         
         $stream4 = Stream::from($producer)->onlyStrings()->join([5, 'f', 6, 'g'])->reverse();
         self::assertNotSame($stream1, $stream4);
-        self::assertSame('gfedcba', $stream4->toString(''));
+        self::assertSame('gfedcba', $stream4->toString());
         self::assertSame('fgh', $stream3->get());
         self::assertSame('abcde', $stream2->get());
         self::assertSame(5, $stream1->get());
@@ -770,7 +772,7 @@ final class StreamHTest extends TestCase
     
     public function test_everyNth_with_filter(): void
     {
-        self::assertSame('a,d', Stream::from(['a', 1, 'b', 2, 'c', 3, 'd', 4])->onlyStrings()->everyNth(3)->toString());
+        self::assertSame('ad', Stream::from(['a', 1, 'b', 2, 'c', 3, 'd', 4])->onlyStrings()->everyNth(3)->toString());
     }
     
     public function test_filterMany_unconditional(): void
@@ -820,17 +822,17 @@ final class StreamHTest extends TestCase
         $this->performTest099(false);
     }
 
-    public function test_stream_forkMatch_with_onerror_handler(): void
+    public function test_stream_forkMatch_alternative(): void
     {
         $this->performTest099(true);
     }
     
-    private function performTest099(bool $onError): void
+    private function performTest099(bool $alternative): void
     {
         $stream = Stream::from([4, 'a', 3, 15.6, 'b', 'c', 9.24, 7, 'd', 6, 2.5, 'e', 5])
             ->forkMatch($this->forkMatchDiscriminator(), $this->forkMatchHandlers());
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -842,17 +844,17 @@ final class StreamHTest extends TestCase
         $this->performTest100(false);
     }
     
-    public function test_stream_collect_count_toArray_transform_toJson_with_onerror_handler(): void
+    public function test_stream_collect_count_toArray_transform_toJson_alternative(): void
     {
         $this->performTest100(true);
     }
     
-    private function performTest100(bool $onError): void
+    private function performTest100(bool $alternative): void
     {
         $stream = Stream::from([4, 'a', 3, 15.6, 'b', 'c', 9.24, 7, 'd', 6, 2.5, 'e', 5])
             ->forkMatch($this->forkMatchDiscriminator(), $this->forkMatchHandlers());
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -1039,11 +1041,11 @@ final class StreamHTest extends TestCase
         $this->performTest106(true);
     }
     
-    private function performTest106(bool $onError): void
+    private function performTest106(bool $alternative): void
     {
         $stream = Stream::from([5, 1, 4, 6, 3, 2])->sort()->limit(10);
         
-        if ($onError) {
+        if ($alternative) {
             $stream = $stream->onError(OnError::abort());
         }
         
@@ -1057,18 +1059,18 @@ final class StreamHTest extends TestCase
         $this->performTest107(false);
     }
     
-    public function test_shuffleAll_toArray_with_onerror_handler(): void
+    public function test_shuffleAll_toArray_alternative(): void
     {
         $this->performTest107(true);
     }
     
-    private function performTest107(bool $onError): void
+    private function performTest107(bool $alternative): void
     {
         $data = [1, 2, 3, 4, 5, 6, 7];
         
         $stream = Stream::from($data)->shuffle();
         
-        if ($onError) {
+        if ($alternative) {
             $stream = $stream->onError(OnError::abort());
         }
         
@@ -1084,16 +1086,16 @@ final class StreamHTest extends TestCase
         $this->performTest109(false);
     }
     
-    public function test_sort_collectKeys_with_onerror_handlers(): void
+    public function test_sort_collectKeys_alternatives(): void
     {
         $this->performTest109(true);
     }
     
-    private function performTest109(bool $onError): void
+    private function performTest109(bool $alternative): void
     {
         $stream = Stream::from(['b' => 1, 'c' => 2, 'a' => 3, 'd' => 4]);
         
-        if ($onError) {
+        if ($alternative) {
             $stream = $stream->onError(OnError::abort());
         }
         
@@ -1107,16 +1109,16 @@ final class StreamHTest extends TestCase
         $this->performTest110(false);
     }
     
-    public function test_categorize_keep_keys_collectKeys_with_onerror_handlers(): void
+    public function test_categorize_keep_keys_collectKeys_alternatives(): void
     {
         $this->performTest110(true);
     }
     
-    private function performTest110(bool $onError): void
+    private function performTest110(bool $alternative): void
     {
         self::assertSame(
             ['a', 'b', 'c', 'd'],
-            $this->streamWithRepeatedKeys($onError)->categorizeByKey()->collectKeys()->toArray()
+            $this->streamWithRepeatedKeys($alternative)->categorizeByKey()->collectKeys()->toArray()
         );
     }
     
@@ -1125,19 +1127,19 @@ final class StreamHTest extends TestCase
         $this->performTest111(false);
     }
     
-    public function test_categorize_keep_keys_collectValues_with_onerror_handlers(): void
+    public function test_categorize_keep_keys_collectValues_alternatives(): void
     {
         $this->performTest111(true);
     }
     
-    private function performTest111(bool $onError): void
+    private function performTest111(bool $alternative): void
     {
         self::assertSame([
             [1, 5, 9],
             [2, 6, 10],
             [3, 7, 11],
             [4, 8, 12]
-        ], $this->streamWithRepeatedKeys($onError)->categorizeByKey()->toArray());
+        ], $this->streamWithRepeatedKeys($alternative)->categorizeByKey()->toArray());
     }
     
     public function test_sortLimited_count_1(): void
@@ -1145,16 +1147,16 @@ final class StreamHTest extends TestCase
         $this->performTest112(false);
     }
     
-    public function test_sortLimited_count_1_with_onerror_handler(): void
+    public function test_sortLimited_count_1_alternative(): void
     {
         $this->performTest112(true);
     }
     
-    private function performTest112(bool $onError): void
+    private function performTest112(bool $alternative): void
     {
         $stream = Stream::from([6, 3, 7, 2, 5, 3])->sort()->limit(10);
         
-        if ($onError) {
+        if ($alternative) {
             $stream = $stream->onError(OnError::abort());
         }
         
@@ -1166,16 +1168,16 @@ final class StreamHTest extends TestCase
         $this->performTest113(false);
     }
     
-    public function test_sortLimited_count_2_with_onerror_handler(): void
+    public function test_sortLimited_count_2_alternative(): void
     {
         $this->performTest113(true);
     }
     
-    private function performTest113(bool $onError): void
+    private function performTest113(bool $alternative): void
     {
         $stream = Stream::from([6, 3, 7, 2, 5, 3])->sort()->limit(4);
         
-        if ($onError) {
+        if ($alternative) {
             $stream = $stream->onError(OnError::abort());
         }
         
@@ -1187,16 +1189,16 @@ final class StreamHTest extends TestCase
         $this->performTest114(false);
     }
     
-    public function test_shuffle_first_with_onerror_handler(): void
+    public function test_shuffle_first_alternative(): void
     {
         $this->performTest114(true);
     }
     
-    public function performTest114(bool $onError): void
+    public function performTest114(bool $alternative): void
     {
         $stream = Stream::from([1, 2, 3, 4, 5])->shuffle();
         
-        if ($onError) {
+        if ($alternative) {
             $stream = $stream->onError(OnError::abort());
         }
         
@@ -1208,16 +1210,16 @@ final class StreamHTest extends TestCase
         $this->performTest115(false);
     }
     
-    public function test_shuffle_empty_first_with_onerror_handler(): void
+    public function test_shuffle_empty_first_alternative(): void
     {
         $this->performTest115(true);
     }
     
-    public function performTest115(bool $onError): void
+    public function performTest115(bool $alternative): void
     {
         $stream = Stream::empty()->shuffle();
         
-        if ($onError) {
+        if ($alternative) {
             $stream = $stream->onError(OnError::abort());
         }
         
@@ -1229,14 +1231,14 @@ final class StreamHTest extends TestCase
         $this->performTest116(false);
     }
     
-    public function test_categorize_first_with_onerror_handler(): void
+    public function test_categorize_first_alternative(): void
     {
         $this->performTest116(true);
     }
     
-    public function performTest116(bool $onError): void
+    public function performTest116(bool $alternative): void
     {
-        $first = $this->streamWithRepeatedKeys($onError)->categorizeByKey()->first();
+        $first = $this->streamWithRepeatedKeys($alternative)->categorizeByKey()->first();
         
         self::assertSame([1, 5, 9], $first->get());
         self::assertSame('a', $first->key());
@@ -1247,14 +1249,14 @@ final class StreamHTest extends TestCase
         $this->performTest117(false);
     }
     
-    public function test_categorize_last_with_onerror_handler(): void
+    public function test_categorize_last_alternative(): void
     {
         $this->performTest117(true);
     }
     
-    public function performTest117(bool $onError): void
+    public function performTest117(bool $alternative): void
     {
-        $last = $this->streamWithRepeatedKeys($onError)->categorizeByKey()->last();
+        $last = $this->streamWithRepeatedKeys($alternative)->categorizeByKey()->last();
         
         self::assertSame([4, 8, 12], $last->get());
         self::assertSame('d', $last->key());
@@ -1276,11 +1278,11 @@ final class StreamHTest extends TestCase
         );
     }
     
-    private function streamWithRepeatedKeys(bool $onError): Stream
+    private function streamWithRepeatedKeys(bool $alternative): Stream
     {
         $stream = Producers::cyclic(['a', 'b', 'c', 'd'])->stream()->limit(12)->reindex(1)->flip();
         
-        if ($onError) {
+        if ($alternative) {
             $stream = $stream->onError(OnError::abort());
         }
         
@@ -1362,6 +1364,7 @@ final class StreamHTest extends TestCase
         
         self::assertSame($expected, Stream::from(self::ROWSET)->sortBy('age')->toArray());
         self::assertSame($expected, Stream::from(self::ROWSET)->sortBy('age asc')->toArray());
+        
         self::assertSame($expected, Stream::from(self::ROWSET)->sort(By::field('age'))->toArray());
         self::assertSame($expected, Stream::from(self::ROWSET)->sort(By::field('age asc'))->toArray());
         self::assertSame($expected, Stream::from(self::ROWSET)->sort(By::fieldAsc('age'))->toArray());
@@ -1379,9 +1382,12 @@ final class StreamHTest extends TestCase
         
         self::assertSame($expected, Stream::from(self::ROWSET)->sortBy('age desc')->toArray());
         self::assertSame($expected, Stream::from(self::ROWSET)->sortBy('age')->reverse()->toArray());
+        
         self::assertSame($expected, Stream::from(self::ROWSET)->sort(By::field('age desc'))->toArray());
         self::assertSame($expected, Stream::from(self::ROWSET)->sort(By::fieldDesc('age'))->toArray());
         self::assertSame($expected, Stream::from(self::ROWSET)->sort(By::field('age', true))->toArray());
+        
+        self::assertSame($expected, Stream::from(self::ROWSET)->rsort(By::field('age'))->toArray());
     }
     
     public function test_sort_by_many_fields(): void
@@ -1400,5 +1406,645 @@ final class StreamHTest extends TestCase
         
         self::assertSame($expected, Stream::from($rowset)->sortBy('age', 'name')->toArray());
         self::assertSame($expected, Stream::from($rowset)->sort(By::fields(['age', 'name']))->toArray());
+    }
+    
+    public function test_reindex_reverse_1(): void
+    {
+        $this->performTest118(false);
+    }
+    
+    public function test_reindex_reverse_1_alternative(): void
+    {
+        $this->performTest118(true);
+    }
+    
+    private function performTest118(bool $alternative): void
+    {
+        $producer = $this->reverseTestsProducer();
+        $stream = $this->reverseTestsStream($producer, $alternative)->reindex()->reverse();
+        
+        self::assertSame([3 => 'd', 2 => 'c', 1 => 'b', 0 => 'a'], $stream->toArrayAssoc());
+        
+        $stream->destroy();
+        $producer->destroy();
+    }
+    
+    public function test_reindex_reverse_2(): void
+    {
+        $this->performTest119(false);
+    }
+    
+    public function test_reindex_reverse_2_alternative(): void
+    {
+        $this->performTest119(true);
+    }
+    
+    private function performTest119(bool $alternative): void
+    {
+        $producer = $this->reverseTestsProducer();
+        $stream = $this->reverseTestsStream($producer, $alternative)->reindex(1)->reverse();
+        
+        self::assertSame([4 => 'd', 3 => 'c', 2 => 'b', 1 => 'a'], $stream->toArrayAssoc());
+        
+        $stream->destroy();
+        $producer->destroy();
+    }
+    
+    public function test_reindex_reverse_empty(): void
+    {
+        $this->performTest124(false);
+    }
+    
+    public function test_reindex_reverse_empty_alternative(): void
+    {
+        $this->performTest124(true);
+    }
+    
+    private function performTest124(bool $alternative): void
+    {
+        $producer = Producers::from([]);
+        
+        self::assertEmpty($this->reverseTestsStream($producer, $alternative)->reindex()->reverse()->toArray());
+        self::assertEmpty($this->reverseTestsStream($producer, $alternative)->reindex(1)->reverse()->toArray());
+    }
+    
+    public function test_reverse_reindex_1(): void
+    {
+        $this->performTest120(false);
+    }
+    
+    public function test_reverse_reindex_1_alternative(): void
+    {
+        $this->performTest120(true);
+    }
+    
+    private function performTest120(bool $alternative): void
+    {
+        $producer = $this->reverseTestsProducer();
+        $stream = $this->reverseTestsStream($producer, $alternative)->reverse()->reindex();
+        
+        self::assertSame(['d', 'c', 'b', 'a'], $stream->toArrayAssoc());
+        
+        $stream->destroy();
+        $producer->destroy();
+    }
+    
+    public function test_reverse_reindex_2(): void
+    {
+        $this->performTest121(false);
+    }
+    
+    public function test_reverse_reindex_2_alternative(): void
+    {
+        $this->performTest121(true);
+    }
+    
+    private function performTest121(bool $alternative): void
+    {
+        $producer = $this->reverseTestsProducer();
+        $stream = $this->reverseTestsStream($producer, $alternative)->reverse()->reindex(1);
+        
+        self::assertSame([1 => 'd', 'c', 'b', 'a'], $stream->toArrayAssoc());
+        
+        $stream->destroy();
+        $producer->destroy();
+    }
+    
+    public function test_reverse_reindex_empty(): void
+    {
+        $this->performTest123(false);
+    }
+    
+    public function test_reverse_reindex_empty_alternative(): void
+    {
+        $this->performTest123(true);
+    }
+    
+    private function performTest123(bool $alternative): void
+    {
+        $producer = Producers::from([]);
+        
+        self::assertEmpty($this->reverseTestsStream($producer, $alternative)->reverse()->reindex()->toArray());
+        self::assertEmpty($this->reverseTestsStream($producer, $alternative)->reverse()->reindex(1)->toArray());
+    }
+    
+    public function test_reindex_reverse_reindex(): void
+    {
+        $this->performTest122(false);
+    }
+    
+    public function test_reindex_reverse_reindex_alternative(): void
+    {
+        $this->performTest122(true);
+    }
+    
+    private function performTest122(bool $alternative): void
+    {
+        $result1 = ['d', 'c', 'b', 'a'];
+        $result2 = [1 => 'd', 'c', 'b', 'a'];
+        $result3 = [0 => 'd', 2 => 'c', 4 => 'b', 6 => 'a'];
+        $result4 = [1 => 'd', 3 => 'c', 5 => 'b', 7 => 'a'];
+        
+        $producer = $this->reverseTestsProducer();
+        
+        $stream = $this->reverseTestsStream($producer, $alternative);
+        self::assertSame($result1, $stream->reindex()->reverse()->reindex()->toArrayAssoc());
+        
+        $stream = $this->reverseTestsStream($producer, $alternative);
+        self::assertSame($result1, $stream->reindex(1)->reverse()->reindex()->toArrayAssoc());
+        
+        $stream = $this->reverseTestsStream($producer, $alternative);
+        self::assertSame($result2, $stream->reindex()->reverse()->reindex(1)->toArrayAssoc());
+        
+        $stream = $this->reverseTestsStream($producer, $alternative);
+        self::assertSame($result2, $stream->reindex(1)->reverse()->reindex(1)->toArrayAssoc());
+        
+        $stream = $this->reverseTestsStream($producer, $alternative);
+        self::assertSame($result3, $stream->reindex()->reverse()->reindex(0, 2)->toArrayAssoc());
+        
+        $stream = $this->reverseTestsStream($producer, $alternative);
+        self::assertSame($result3, $stream->reindex(1)->reverse()->reindex(0, 2)->toArrayAssoc());
+        
+        $stream = $this->reverseTestsStream($producer, $alternative);
+        self::assertSame($result4, $stream->reindex()->reverse()->reindex(1, 2)->toArrayAssoc());
+        
+        $stream = $this->reverseTestsStream($producer, $alternative);
+        self::assertSame($result4, $stream->reindex(1)->reverse()->reindex(1, 2)->toArrayAssoc());
+    }
+    
+    public function test_reverse_limit(): void
+    {
+        self::assertSame(
+            [[2, 'd'], [2, 'c']],
+            $this->reverseTestsProducer()->stream()->reverse()->limit(2)->makeTuple()->toArray()
+        );
+    }
+    
+    public function test_reverse_reindex_1_limit(): void
+    {
+        self::assertSame(
+            ['d', 'c'],
+            $this->reverseTestsProducer()->stream()->reverse()->reindex()->limit(2)->toArrayAssoc()
+        );
+    }
+    
+    public function test_reverse_reindex_2_limit(): void
+    {
+        self::assertSame(
+            [1 => 'd', 'c'],
+            $this->reverseTestsProducer()->stream()->reverse()->reindex(1)->limit(2)->toArrayAssoc()
+        );
+    }
+    
+    public function test_reverse_reindexDefault_shuffle(): void
+    {
+        //1a 1b 2c 2d -> 2d 2c 1b 1a -> 0d 1c 2b 3a
+        $result = $this->reverseTestsProducer()->stream()->reverse()->reindex()->shuffle()->toArrayAssoc();
+        
+        self::assertCount(4, $result);
+        
+        foreach (['d', 'c', 'b', 'a'] as $key => $value) {
+            self::assertTrue(isset($result[$key]) && $result[$key] === $value, 'key: '.$key.', value: '.$value);
+        }
+    }
+    
+    public function test_reverse_reindexCustom_shuffle(): void
+    {
+        //1a 1b 2c 2d -> 2d 2c 1b 1a -> 1d 3c 5b 7a
+        $result = $this->reverseTestsProducer()->stream()->reverse()->reindex(1, 2)->shuffle()->toArrayAssoc();
+        
+        self::assertCount(4, $result);
+        
+        foreach ([1 => 'd', 3 => 'c', 5 => 'b', 7 => 'a'] as $key => $value) {
+            self::assertTrue(isset($result[$key]) && $result[$key] === $value, 'key: '.$key.', value: '.$value);
+        }
+    }
+    
+    public function test_reverse_reindex_limit(): void
+    {
+        $this->performTest125(false);
+    }
+
+    public function test_reverse_reindex_limit_alternative(): void
+    {
+        $this->performTest125(true);
+    }
+
+    private function performTest125(bool $alternative): void
+    {
+        $producer = $this->reverseTestsProducer();
+        $stream = $this->reverseTestsStream($producer, $alternative);
+
+        self::assertSame(['d', 'c'], $stream->reverse()->reindex()->limit(2)->toArrayAssoc());
+    }
+    
+    public function test_sort_skip_limit(): void
+    {
+        $this->performTest126(false);
+    }
+    
+    public function test_sort_skip_limit_alternative(): void
+    {
+        $this->performTest126(true);
+    }
+    
+    private function performTest126(bool $alternative): void
+    {
+        $stream = Stream::from(['y', 'b', 's', 'q', 'j', 'e', 'c', 'z', 'o', 'l', 'a', 'h', 'd'])
+            ->sort()
+            ->skip(5)
+            ->limit(5);
+        
+        if ($alternative) {
+            $stream->onError(OnError::abort());
+        }
+        
+        self::assertSame([11 => 'h', 4 => 'j', 9 => 'l', 8 => 'o', 3 => 'q'], $stream->toArrayAssoc());
+    }
+    
+    public function test_sortLimited_limit_zero(): void
+    {
+        $stream = Stream::from(['y', 'b', 's', 'q', 'j', 'e', 'c', 'z', 'o', 'l', 'a', 'h', 'd'])->best(5)->limit(0);
+        
+        self::assertSame([], $stream->toArrayAssoc());
+    }
+    
+    public function test_sortLimited_limit_one(): void
+    {
+        $stream = Stream::from(['y', 'b', 's', 'q', 'j', 'e', 'c', 'z', 'o', 'l', 'a', 'h', 'd'])->best(5)->limit(1);
+        
+        self::assertSame([10 => 'a'], $stream->toArrayAssoc());
+    }
+    
+    public function test_sortLimited_limit_two(): void
+    {
+        $stream = Stream::from(['y', 'b', 's', 'q', 'j', 'e', 'c', 'z', 'o', 'l', 'a', 'h', 'd'])->best(5)->limit(2);
+        
+        self::assertSame([10 => 'a', 1 => 'b'], $stream->toArrayAssoc());
+    }
+    
+    public function test_sort_limit_zero(): void
+    {
+        $stream = Stream::from(['y', 'b', 's', 'q', 'j', 'e', 'c', 'z', 'o', 'l', 'a', 'h', 'd'])->sort()->limit(0);
+        
+        self::assertSame([], $stream->toArrayAssoc());
+    }
+    
+    public function test_sort_limit_tail_reverse(): void
+    {
+        $this->performTest127(false);
+    }
+    
+    public function test_sort_limit_tail_reverse_alternative(): void
+    {
+        $this->performTest127(true);
+    }
+    
+    private function performTest127(bool $alternative): void
+    {
+        $stream = Stream::from(['y', 'b', 's', 'q', 'j', 'e', 'c', 'z', 'o', 'l', 'a', 'h', 'd'])
+            ->sort()     //a, b, c, d, e, h, j, l, o, q, s, y, z
+            ->limit(9)   //a, b, c, d, e, h, j, l, o
+            ->tail(4)    //h, j, l, o
+            ->reverse(); //o, l, j, h
+        
+        if ($alternative) {
+            $stream->onError(OnError::abort());
+        }
+        
+        self::assertSame([8 => 'o', 9 => 'l', 4 => 'j', 11 => 'h'], $stream->toArrayAssoc());
+    }
+    
+    public function test_rsort_limit_tail_reverse(): void
+    {
+        $this->performTest128(false);
+    }
+    
+    public function test_rsort_limit_tail_reverse_alternative(): void
+    {
+        $this->performTest128(true);
+    }
+    
+    private function performTest128(bool $alternative): void
+    {
+        $stream = Stream::from(['y', 'b', 's', 'q', 'j', 'e', 'c', 'z', 'o', 'l', 'a', 'h', 'd'])
+            ->rsort()    //z, y, s, q, o, l, j, h, e, d, c, b, a
+            ->limit(9)   //z, y, s, q, o, l, j, h, e
+            ->tail(4)    //l, j, h, e
+            ->reverse(); //e, h, j, l
+        
+        if ($alternative) {
+            $stream->onError(OnError::abort());
+        }
+        
+        self::assertSame([5 => 'e', 11 => 'h', 4 => 'j', 9 => 'l'], $stream->toArrayAssoc());
+    }
+
+    private function reverseTestsProducer(): Producer
+    {
+        return Producers::combinedFrom([1, 1, 2, 2], ['a', 'b', 'c', 'd']);
+    }
+    
+    private function reverseTestsStream(Producer $producer, bool $alternative): Stream
+    {
+        $stream = $producer->stream();
+        
+        if ($alternative) {
+            $stream->onError(OnError::abort());
+        }
+        
+        return $stream;
+    }
+    
+    public function test_reverseArray(): void
+    {
+        $this->performTest129(false);
+    }
+    
+    public function test_reverseArray_alternative(): void
+    {
+        $this->performTest129(true);
+    }
+    
+    private function performTest129(bool $alternative): void
+    {
+        $stream = Stream::from(['a' => 3, 'b' => 2, 'c' => 1])->reverseArray();
+        
+        if ($alternative) {
+            $stream->onError(OnError::abort());
+        }
+        
+        self::assertSame(['c' => 1, 'b' => 2, 'a' => 3], $stream->toArrayAssoc());
+        
+        $stream->destroy();
+    }
+    
+    public function test_reverseArray_should_not_be_used_with_nonunique_keys_in_the_stream(): void
+    {
+        self::assertSame(
+            ['e' => 6, 'c' => 4, 'b' => 5, 'a' => 3],
+            Producers::combinedFrom(['a', 'b', 'a', 'c', 'b', 'e'], [1, 2, 3, 4, 5, 6])
+                ->stream()
+                ->reverseArray()
+                ->toArrayAssoc()
+        );
+    }
+    
+    public function test_reverseValues_reindex_keys(): void
+    {
+        $this->performTest130(false);
+    }
+    
+    public function test_reverseValues_reindex_keys_alternative(): void
+    {
+        $this->performTest130(true);
+    }
+    
+    private function performTest130(bool $alternative): void
+    {
+        $stream = Stream::from(['a' => 1, 'b' => 2, 'c' => 3])->reverseValues(true);
+        
+        if ($alternative) {
+            $stream->onError(OnError::abort());
+        }
+        
+        self::assertSame([3, 2, 1], $stream->toArrayAssoc());
+        
+        $stream->destroy();
+    }
+    
+    public function test_reverseValues_keep_element_number(): void
+    {
+        $this->performTest131(false);
+    }
+    
+    public function test_reverseValues_keep_element_number_alternative(): void
+    {
+        $this->performTest131(true);
+    }
+    
+    private function performTest131(bool $alternative): void
+    {
+        $stream = Stream::from(['a' => 1, 'b' => 2, 'c' => 3])->reverseValues(false);
+        
+        if ($alternative) {
+            $stream->onError(OnError::abort());
+        }
+        
+        self::assertSame([2 => 3, 1 => 2, 0 => 1], $stream->toArrayAssoc());
+        
+        $stream->destroy();
+    }
+    
+    public function test_reverseChunks_constant_keep_keys(): void
+    {
+        $this->performTest132(false);
+    }
+    
+    public function test_reverseChunks_constant_keep_keys_alternative(): void
+    {
+        $this->performTest132(true);
+    }
+    
+    private function performTest132(bool $alternative): void
+    {
+        $stream = Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4, 'e' => 5, 'f' => 6, 'g' => 7]);
+        
+        if ($alternative) {
+            $stream->onError(OnError::abort());
+        }
+        
+        self::assertSame(
+            ['b' => 2, 'a' => 1, 'd' => 4, 'c' => 3, 'f' => 6, 'e' => 5, 'g' => 7],
+            $stream->reverseChunks(2)->toArrayAssoc()
+        );
+        
+        $stream->destroy();
+    }
+    
+    public function test_reverseChunks_volatile_keep_keys(): void
+    {
+        $this->performTest133(false);
+    }
+    
+    public function test_reverseChunks_volatile_keep_keys_alternative(): void
+    {
+        $this->performTest133(true);
+    }
+    
+    private function performTest133(bool $alternative): void
+    {
+        $stream = Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4, 'e' => 5, 'f' => 6, 'g' => 7]);
+        
+        if ($alternative) {
+            $stream->onError(OnError::abort());
+        }
+        
+        $stream = $stream->reverseChunks(IntNum::consecutive([1, 2, 3, 4, 5]));
+        
+        self::assertSame(
+            ['a' => 1, 'c' => 3, 'b' => 2, 'f' => 6, 'e' => 5, 'd' => 4, 'g' => 7],
+            $stream->toArrayAssoc()
+        );
+        
+        $stream->destroy();
+    }
+    
+    public function test_reverseChunks_constant_reindex_keys(): void
+    {
+        $this->performTest134(false);
+    }
+    
+    public function test_reverseChunks_constant_reindex_keys_alternative(): void
+    {
+        $this->performTest134(true);
+    }
+    
+    private function performTest134(bool $alternative): void
+    {
+        $stream = Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4, 'e' => 5, 'f' => 6, 'g' => 7]);
+        
+        if ($alternative) {
+            $stream->onError(OnError::abort());
+        }
+        
+        self::assertSame(
+            [[0, 2], [1, 1], [0, 4], [1, 3], [0, 6], [1, 5], [0, 7]],
+            $stream->reverseChunks(2, true)->makeTuple()->toArray()
+        );
+        
+        $stream->destroy();
+    }
+    
+    public function test_reverseChunks_volatile_reindex_keys(): void
+    {
+        $this->performTest135(false);
+    }
+    
+    public function test_reverseChunks_volatile_reindex_keys_alternative(): void
+    {
+        $this->performTest135(true);
+    }
+    
+    private function performTest135(bool $alternative): void
+    {
+        $stream = Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4, 'e' => 5, 'f' => 6, 'g' => 7]);
+        
+        if ($alternative) {
+            $stream->onError(OnError::abort());
+        }
+        
+        self::assertSame(
+            [[0, 1], [0, 3], [1, 2], [0, 6], [1, 5], [2, 4], [0, 7]],
+            $stream->reverseChunks(IntNum::consecutive([1, 2, 3, 4, 5]), true)->makeTuple()->toArray()
+        );
+        
+        $stream->destroy();
+    }
+    
+    public function test_reverseChunks_constant_keep_keys_exact_size(): void
+    {
+        $this->performTest136(false);
+    }
+    
+    public function test_reverseChunks_constant_keep_keys_exact_size_alternative(): void
+    {
+        $this->performTest136(true);
+    }
+    
+    private function performTest136(bool $alternative): void
+    {
+        $stream = Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4, 'e' => 5, 'f' => 6]);
+        
+        if ($alternative) {
+            $stream->onError(OnError::abort());
+        }
+        
+        self::assertSame(
+            ['b' => 2, 'a' => 1, 'd' => 4, 'c' => 3, 'f' => 6, 'e' => 5],
+            $stream->reverseChunks(2)->toArrayAssoc()
+        );
+        
+        $stream->destroy();
+    }
+    
+    public function test_reverseChunks_volatile_keep_keys_exact_size(): void
+    {
+        $this->performTest137(false);
+    }
+    
+    public function test_reverseChunks_volatile_keep_keys_exact_size_alternative(): void
+    {
+        $this->performTest137(true);
+    }
+    
+    private function performTest137(bool $alternative): void
+    {
+        $stream = Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4, 'e' => 5, 'f' => 6]);
+        
+        if ($alternative) {
+            $stream->onError(OnError::abort());
+        }
+        
+        $stream = $stream->reverseChunks(IntNum::consecutive([1, 2, 3, 4, 5]));
+        
+        self::assertSame(
+            ['a' => 1, 'c' => 3, 'b' => 2, 'f' => 6, 'e' => 5, 'd' => 4],
+            $stream->toArrayAssoc()
+        );
+        
+        $stream->destroy();
+    }
+    
+    public function test_reverseChunks_constant_reindex_keys_exact_size(): void
+    {
+        $this->performTest138(false);
+    }
+    
+    public function test_reverseChunks_constant_reindex_keys_exact_size_alternative(): void
+    {
+        $this->performTest138(true);
+    }
+    
+    private function performTest138(bool $alternative): void
+    {
+        $stream = Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4, 'e' => 5, 'f' => 6]);
+        
+        if ($alternative) {
+            $stream->onError(OnError::abort());
+        }
+        
+        self::assertSame(
+            [[0, 2], [1, 1], [0, 4], [1, 3], [0, 6], [1, 5]],
+            $stream->reverseChunks(2, true)->makeTuple()->toArray()
+        );
+        
+        $stream->destroy();
+    }
+    
+    public function test_reverseChunks_volatile_reindex_keys_exact_size(): void
+    {
+        $this->performTest139(false);
+    }
+    
+    public function test_reverseChunks_volatile_reindex_keys_exact_size_alternative(): void
+    {
+        $this->performTest139(true);
+    }
+    
+    private function performTest139(bool $alternative): void
+    {
+        $stream = Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4, 'e' => 5, 'f' => 6]);
+        
+        if ($alternative) {
+            $stream->onError(OnError::abort());
+        }
+        
+        self::assertSame(
+            [[0, 1], [0, 3], [1, 2], [0, 6], [1, 5], [2, 4]],
+            $stream->reverseChunks(IntNum::consecutive([1, 2, 3, 4, 5]), true)->makeTuple()->toArray()
+        );
+        
+        $stream->destroy();
     }
 }

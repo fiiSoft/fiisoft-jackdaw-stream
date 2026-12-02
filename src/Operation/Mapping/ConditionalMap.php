@@ -20,8 +20,8 @@ abstract class ConditionalMap extends BaseOperation
     
     /**
      * @param FilterReady|callable|array<string|int, mixed>|scalar $condition
-     * @param MapperReady|callable|iterable|mixed $mapper
-     * @param MapperReady|callable|iterable|mixed|null $elseMapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed|null $elseMapper
      */
     public function __construct($condition, $mapper, $elseMapper = null)
     {

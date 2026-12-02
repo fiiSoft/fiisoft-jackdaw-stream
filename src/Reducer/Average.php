@@ -47,4 +47,9 @@ final class Average implements Reducer
         $this->count = 0;
         $this->total = 0;
     }
+    
+    public function equals(Reducer $other): bool
+    {
+        return $other === $this || $other instanceof $this && $other->precision === $this->precision;
+    }
 }

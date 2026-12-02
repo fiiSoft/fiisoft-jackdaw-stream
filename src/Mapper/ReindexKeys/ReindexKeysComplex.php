@@ -2,9 +2,10 @@
 
 namespace FiiSoft\Jackdaw\Mapper\ReindexKeys;
 
-use FiiSoft\Jackdaw\Mapper\Internal\StateMapper;
+use FiiSoft\Jackdaw\Mapper\Internal\BaseMapper;
+use FiiSoft\Jackdaw\Mapper\Mapper;
 
-final class ReindexKeysComplex extends StateMapper
+final class ReindexKeysComplex extends BaseMapper
 {
     private int $start;
     private int $step;
@@ -29,13 +30,18 @@ final class ReindexKeysComplex extends StateMapper
     /**
      * @inheritDoc
      */
-    protected function buildValueMapper(iterable $stream): iterable
+    public function mapKey($key, $value = null)
+    {
+        return \array_combine($this->keys[\count($key)] ?? $this->prepareKeys(\count($key)), $key);
+    }
+    
+    /**
+     * @inheritDoc
+     */
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $value) {
-            yield $key => \array_combine(
-                $this->keys[\count($value)] ?? $this->prepareKeys(\count($value)),
-                $value
-            );
+            yield $key => \array_combine($this->keys[\count($value)] ?? $this->prepareKeys(\count($value)), $value);
         }
     }
     
@@ -49,5 +55,13 @@ final class ReindexKeysComplex extends StateMapper
         }
         
         return $this->keys[$count];
+    }
+    
+    public function equals(Mapper $other): bool
+    {
+        return $other === $this || $other instanceof $this
+            && $other->mapperMode === $this->mapperMode
+            && $other->start === $this->start
+            && $other->step === $this->step;
     }
 }

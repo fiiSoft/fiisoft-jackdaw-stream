@@ -8,14 +8,13 @@ use FiiSoft\Jackdaw\Comparator\Comparison\Compare;
 use FiiSoft\Jackdaw\Comparator\Sorting\By;
 use FiiSoft\Jackdaw\Consumer\Consumer;
 use FiiSoft\Jackdaw\Consumer\Consumers;
-use FiiSoft\Jackdaw\Discriminator\Discriminator;
+use FiiSoft\Jackdaw\Discriminator\Internal\StatelessDiscriminator;
 use FiiSoft\Jackdaw\Exception\InvalidParamException;
 use FiiSoft\Jackdaw\Exception\StreamExceptionFactory;
 use FiiSoft\Jackdaw\Filter\Filters;
 use FiiSoft\Jackdaw\Handler\OnError;
 use FiiSoft\Jackdaw\Internal\Check;
 use FiiSoft\Jackdaw\Internal\Exception\PipeExceptionFactory;
-use FiiSoft\Jackdaw\Mapper\Internal\StatelessMapper;
 use FiiSoft\Jackdaw\Mapper\Mappers;
 use FiiSoft\Jackdaw\Operation\Internal\ForkReady;
 use FiiSoft\Jackdaw\Producer\Generator\Exception\GeneratorExceptionFactory;
@@ -23,6 +22,7 @@ use FiiSoft\Jackdaw\Producer\Generator\Flattener;
 use FiiSoft\Jackdaw\Producer\Producers;
 use FiiSoft\Jackdaw\Reducer\Reducers;
 use FiiSoft\Jackdaw\Stream;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 final class StreamATest extends TestCase
@@ -49,7 +49,7 @@ final class StreamATest extends TestCase
     
     public function test_toString_default(): void
     {
-        self::assertSame('1,2,3', Stream::from([1, 2, 3])->toString());
+        self::assertSame('123', Stream::from([1, 2, 3])->toString());
     }
     
     public function test_toString_custom_separator(): void
@@ -316,17 +316,6 @@ final class StreamATest extends TestCase
         self::assertSame(['0:a', '1:b', '2:c'], Stream::from(['a', 'b', 'c'])->map($mapper)->toArray());
     }
     
-    public function test_map_can_accept_Mapper_isntance(): void
-    {
-        $mapper = new class extends StatelessMapper {
-            public function map($value, $key = null) {
-                return 2 * $value;
-            }
-        };
-        
-        self::assertSame([2, 4, 6], Stream::from([1, 2, 3])->map($mapper)->toArray());
-    }
-    
     public function test_collectIn_not_preserving_keys(): void
     {
         //given
@@ -530,6 +519,19 @@ final class StreamATest extends TestCase
     public function test_reverse(): void
     {
         self::assertSame([4, 3, 2, 1], Stream::from([1, 2, 3, 4])->reverse()->toArray());
+    }
+    
+    public function test_reverse_assoc(): void
+    {
+        self::assertSame([3 => 4, 2 => 3, 1 => 2, 0 => 1], Stream::from([1, 2, 3, 4])->reverse()->toArrayAssoc());
+    }
+    
+    public function test_reverse_nonunique_keys(): void
+    {
+        self::assertSame(
+            [2 => 'c', 1 => 'a'],
+            Producers::combinedFrom([1, 1, 2, 2], ['a', 'b', 'c', 'd'])->stream()->reverse()->toArrayAssoc()
+        );
     }
     
     public function test_shuffle(): void
@@ -994,7 +996,7 @@ final class StreamATest extends TestCase
     {
         $result = Stream::from([['the'], ['quick'], ['brown'], ['fox'], ['jumps']])
             ->flatMap(static fn($x) => $x)
-            ->toString();
+            ->toString(',');
         
         self::assertSame('the,quick,brown,fox,jumps', $result);
     }
@@ -1139,7 +1141,7 @@ final class StreamATest extends TestCase
     
     public function test_groupBy_using_Discriminator_instance(): void
     {
-        $collection = Stream::from(['y', 5, 'c', 3, 'z', 8])->groupBy(new class implements Discriminator {
+        $collection = Stream::from(['y', 5, 'c', 3, 'z', 8])->groupBy(new class extends StatelessDiscriminator {
             public function classify($value, $key = null): string {
                 if (\is_int($value)) {
                     return $value > 5 ? 'big_numbers' : 'small_numbers';
@@ -1266,11 +1268,9 @@ final class StreamATest extends TestCase
         $second = Stream::empty()->onlyStrings()->collect();
         $third = Stream::empty()->while(false)->collect();
         
-        $stream->feed($first, $second)->feed($third)
-            ->chunk(2)
-            ->concat('');
+        $stream->feed($first, $second)->feed($third)->chunk(2)->concat();
         
-        self::assertSame('a1,b2,c3,d4', $stream->toString());
+        self::assertSame('a1,b2,c3,d4', $stream->toString(','));
         
         self::assertSame([1, 2, 3, 4], $first->toArray());
         self::assertSame(['a', 'b', 'c', 'd'], $second->toArray());
@@ -1441,7 +1441,7 @@ final class StreamATest extends TestCase
     
     public function test_sort_both_without_comparator(): void
     {
-        $actual = Stream::from(['c' => 1, 'a' => 2, 'd' => 1, 'b' => 2])->sort(null, Check::BOTH)->toArrayAssoc();
+        $actual = Stream::from(['c' => 1, 'a' => 2, 'd' => 1, 'b' => 2])->sort()->toArrayAssoc();
     
         self::assertSame(['c' => 1, 'd' => 1, 'a' => 2, 'b' => 2], $actual);
     }
@@ -1449,7 +1449,7 @@ final class StreamATest extends TestCase
     public function test_sort_both_with_comparator(): void
     {
         $actual = Stream::from(['c' => 1, 'a' => 2, 'd' => 1, 'b' => 2])
-            ->sort(Comparators::default(), Check::BOTH)
+            ->sort(Comparators::default())
             ->toArrayAssoc();
     
         self::assertSame(['c' => 1, 'd' => 1, 'a' => 2, 'b' => 2], $actual);
@@ -1791,12 +1791,12 @@ final class StreamATest extends TestCase
         $this->performTest001(false);
     }
     
-    public function test_reindex_keys_in_array_values_using_mapper_simple_with_onError_handler(): void
+    public function test_reindex_keys_in_array_values_using_mapper_simple_alternative(): void
     {
         $this->performTest001(true);
     }
     
-    private function performTest001(bool $onError): void
+    private function performTest001(bool $alternative): void
     {
         $data = [
             5 => ['a' => 1, 'b' => 2, 'c' => 3],
@@ -1806,7 +1806,7 @@ final class StreamATest extends TestCase
         
         $stream = Stream::from($data)->map(Mappers::reindexKeys());
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::abort());
         }
         
@@ -1822,12 +1822,12 @@ final class StreamATest extends TestCase
         $this->performTest002(false);
     }
     
-    public function test_reindex_keys_in_array_values_using_mapper_complex_with_onError_handler(): void
+    public function test_reindex_keys_in_array_values_using_mapper_complex_alternative(): void
     {
         $this->performTest002(true);
     }
     
-    private function performTest002(bool $onError): void
+    private function performTest002(bool $alternative): void
     {
         $data = [
             5 => ['a' => 1, 'b' => 2, 'c' => 3],
@@ -1837,7 +1837,7 @@ final class StreamATest extends TestCase
         
         $stream = Stream::from($data)->map(Mappers::reindexKeys(1, 2));
         
-        if ($onError) {
+        if ($alternative) {
             $stream->onError(OnError::skip());
         }
         

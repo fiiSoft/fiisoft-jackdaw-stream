@@ -12,10 +12,12 @@ use FiiSoft\Jackdaw\Internal\Signal;
 use FiiSoft\Jackdaw\Operation\Collecting\Segregate\Bucket;
 use FiiSoft\Jackdaw\Operation\Collecting\Segregate\BucketListIterator;
 use FiiSoft\Jackdaw\Operation\Internal\BaseOperation;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\CollectsItems;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\ResetsKeys;
 use FiiSoft\Jackdaw\Operation\Internal\Limitable;
 use FiiSoft\Jackdaw\Operation\Internal\Reindexable;
 
-final class Segregate extends BaseOperation implements Limitable, Reindexable
+final class Segregate extends BaseOperation implements Limitable, Reindexable, CollectsItems, ResetsKeys
 {
     private ItemComparator $comparator;
     private Comparison $comparison;
@@ -264,6 +266,7 @@ final class Segregate extends BaseOperation implements Limitable, Reindexable
             return true;
         }
         
+        $this->maxBuckets = 1;
         return false;
     }
     

@@ -51,7 +51,7 @@ final class SingleItemBuffer implements ItemBuffer
             : [$reindex ? 0 : $this->item->key => $this->item->value];
     }
     
-    public function createProducer(): Producer
+    public function createProducer(bool $reverse = false): Producer
     {
         return Producers::getAdapter($this->fetchData());
     }

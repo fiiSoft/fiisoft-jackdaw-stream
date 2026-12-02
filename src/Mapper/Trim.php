@@ -2,9 +2,9 @@
 
 namespace FiiSoft\Jackdaw\Mapper;
 
-use FiiSoft\Jackdaw\Mapper\Internal\StateMapper;
+use FiiSoft\Jackdaw\Mapper\Internal\BaseMapper;
 
-final class Trim extends StateMapper
+final class Trim extends BaseMapper
 {
     private string $chars;
     
@@ -21,10 +21,39 @@ final class Trim extends StateMapper
         return \trim($value, $this->chars);
     }
     
-    protected function buildValueMapper(iterable $stream): iterable
+    /**
+     * @inheritDoc
+     */
+    public function mapKey($key, $value = null): string
+    {
+        return \trim($key, $this->chars);
+    }
+    
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $value) {
             yield $key => \trim($value, $this->chars);
+        }
+    }
+    
+    protected function buildValueToKeyMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $value) {
+            yield \trim($value, $this->chars) => $value;
+        }
+    }
+    
+    protected function buildKeyToKeyMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $key => $value) {
+            yield \trim($key, $this->chars) => $value;
+        }
+    }
+    
+    protected function buildKeyToValueMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $key => $_) {
+            yield $key => \trim($key, $this->chars);
         }
     }
     
@@ -36,5 +65,12 @@ final class Trim extends StateMapper
         }
         
         return false;
+    }
+    
+    public function equals(Mapper $other): bool
+    {
+        return $other === $this || $other instanceof $this
+            && $other->mapperMode === $this->mapperMode
+            && $other->chars === $this->chars;
     }
 }

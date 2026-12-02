@@ -6,8 +6,11 @@ use FiiSoft\Jackdaw\Comparator\ComparatorReady;
 use FiiSoft\Jackdaw\Comparator\Sorting\Sorting;
 use FiiSoft\Jackdaw\Internal\Item;
 use FiiSoft\Jackdaw\Internal\Signal;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\ChangesTheOrder;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\CollectsItems;
+use FiiSoft\Jackdaw\Operation\Operation;
 
-final class Sort extends BaseSort
+final class Sort extends BaseSort implements CollectsItems, ChangesTheOrder
 {
     private Sorting $sorting;
     
@@ -51,7 +54,7 @@ final class Sort extends BaseSort
         $this->sorting = $this->sorting->getReversed();
     }
     
-    public function createSortLimited(int $limit): SortLimited
+    public function createSortLimited(int $limit): Operation
     {
         return SortLimited::create($limit, $this->sorting);
     }

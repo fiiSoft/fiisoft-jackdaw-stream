@@ -4,6 +4,7 @@ namespace FiiSoft\Jackdaw\Operation\Mapping;
 
 use FiiSoft\Jackdaw\Internal\Signal;
 use FiiSoft\Jackdaw\Operation\Internal\BaseOperation;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\ResetsKeys;
 use FiiSoft\Jackdaw\Operation\Internal\Reindexable;
 use FiiSoft\Jackdaw\Operation\Mapping\Chunk\ManyKeepsKeys;
 use FiiSoft\Jackdaw\Operation\Mapping\Chunk\ManyReindexKeys;
@@ -14,7 +15,7 @@ use FiiSoft\Jackdaw\Operation\Mapping\Chunk\VolatileReindexKeys;
 use FiiSoft\Jackdaw\ValueRef\IntNum;
 use FiiSoft\Jackdaw\ValueRef\IntProvider;
 
-abstract class Chunk extends BaseOperation implements Reindexable
+abstract class Chunk extends BaseOperation implements Reindexable, ResetsKeys
 {
     /** @var array<string|int, mixed> */
     protected array $chunked = [];

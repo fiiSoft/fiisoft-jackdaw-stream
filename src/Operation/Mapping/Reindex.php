@@ -4,9 +4,11 @@ namespace FiiSoft\Jackdaw\Operation\Mapping;
 
 use FiiSoft\Jackdaw\Exception\InvalidParamException;
 use FiiSoft\Jackdaw\Internal\Signal;
+use FiiSoft\Jackdaw\Mapper\Internal\Descriptor\CanReplaceSimpleCopy;
 use FiiSoft\Jackdaw\Operation\Internal\BaseOperation;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\KeepsQuantity;
 
-final class Reindex extends BaseOperation
+final class Reindex extends BaseOperation implements KeepsQuantity, CanReplaceSimpleCopy
 {
     private int $index;
     private int $step;

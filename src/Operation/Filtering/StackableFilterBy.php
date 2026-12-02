@@ -9,8 +9,9 @@ use FiiSoft\Jackdaw\Internal\Check;
 use FiiSoft\Jackdaw\Internal\Helper;
 use FiiSoft\Jackdaw\Operation\Filtering\FilterData\FilterFieldData;
 use FiiSoft\Jackdaw\Operation\Internal\BaseOperation;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\IsFilterBy;
 
-abstract class StackableFilterBy extends BaseOperation
+abstract class StackableFilterBy extends BaseOperation implements IsFilterBy
 {
     protected Filter $filter;
     

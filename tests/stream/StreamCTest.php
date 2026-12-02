@@ -11,7 +11,6 @@ use FiiSoft\Jackdaw\Consumer\Consumers;
 use FiiSoft\Jackdaw\Discriminator\Discriminators;
 use FiiSoft\Jackdaw\Exception\InvalidParamException;
 use FiiSoft\Jackdaw\Exception\StreamExceptionFactory;
-use FiiSoft\Jackdaw\Exception\UnsupportedValueException;
 use FiiSoft\Jackdaw\Filter\Filters;
 use FiiSoft\Jackdaw\Filter\IdleFilter;
 use FiiSoft\Jackdaw\Filter\Time\Day;
@@ -176,7 +175,7 @@ final class StreamCTest extends TestCase
         
         self::assertSame(
             ['this' => 1, 'is' => 2, 'it' => 3, 'd' => 4],
-            Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4])->mapKey($words())->toArrayAssoc()
+            Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4])->key($words())->toArrayAssoc()
         );
     }
     
@@ -188,7 +187,7 @@ final class StreamCTest extends TestCase
         
         self::assertSame(
             ['this' => 'this', 'is' => 'is', 'it' => 'it', 'd' => 4],
-            Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4])->mapKey($words())->map($words())->toArrayAssoc()
+            Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4])->key($words())->map($words())->toArrayAssoc()
         );
     }
     
@@ -197,7 +196,7 @@ final class StreamCTest extends TestCase
         $collatz = Producers::collatz(100);
         
         $result = Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4])
-            ->mapKey($collatz->stream()->limit(3))
+            ->key($collatz->stream()->limit(3))
             ->map($collatz->stream()->limit(3))
             ->toArrayAssoc();
         
@@ -1545,15 +1544,6 @@ final class StreamCTest extends TestCase
         self::assertSame(20, $workingDays->get());
     }
     
-    public function test_streaming_of_invalid_datetime_values_throws_exception(): void
-    {
-        $this->expectExceptionObject(UnsupportedValueException::cannotCastNonTimeObjectToString('tomorrow'));
-        
-        Stream::from([new \DateTime('now'), 'tomorrow', new \DateTimeImmutable('yesterday')])
-            ->map(Mappers::formatTime())
-            ->run();
-    }
-    
     public function test_Day_constants_are_valid(): void
     {
         $result = Producers::dateTimeSeq('2024-04-15')
@@ -1678,8 +1668,8 @@ final class StreamCTest extends TestCase
         
         //s1->s2->[s3,s4]
         
-        self::assertSame('abcdgh', $stream4->toString(''));
-        self::assertSame('abcdef', $stream3->toString(''));
+        self::assertSame('abcdgh', $stream4->toString());
+        self::assertSame('abcdef', $stream3->toString());
     }
     
     public function test_trigger_processing_by_the_first_stream_with_feedMany(): void
@@ -1697,8 +1687,8 @@ final class StreamCTest extends TestCase
         $stream1->run();
         
         //then
-        self::assertSame('abcdgh', $stream4->toString(''));
-        self::assertSame('abcdef', $stream3->toString(''));
+        self::assertSame('abcdgh', $stream4->toString());
+        self::assertSame('abcdef', $stream3->toString());
     }
     
     public function test_onFinish_and_onSuccess_handlers_are_executed_only_once_1(): void
@@ -1788,8 +1778,8 @@ final class StreamCTest extends TestCase
         $stream1->run();
         
         //then
-        self::assertSame('abghcd', $stream4->toString(''));
-        self::assertSame('cdef', $stream3->toString(''));
+        self::assertSame('abghcd', $stream4->toString());
+        self::assertSame('cdef', $stream3->toString());
     }
     
     public function test_use_Entry_value_holder(): void
@@ -1907,7 +1897,7 @@ final class StreamCTest extends TestCase
         //then
         self::assertSame($expected, $result);
         
-        //it works the same like:
+        //it works the same as:
         self::assertSame($expected, Stream::from($data)->makeTuple()->toJson());
     }
 }

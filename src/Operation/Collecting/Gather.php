@@ -7,10 +7,12 @@ use FiiSoft\Jackdaw\Internal\Signal;
 use FiiSoft\Jackdaw\Operation\Collecting\Gather\GatherKeepKeys;
 use FiiSoft\Jackdaw\Operation\Collecting\Gather\GatherReindexKeys;
 use FiiSoft\Jackdaw\Operation\Internal\BaseOperation;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\CollectsItems;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\ResetsKeys;
 use FiiSoft\Jackdaw\Operation\Internal\Reindexable;
 use FiiSoft\Jackdaw\Producer\Producers;
 
-abstract class Gather extends BaseOperation implements Reindexable
+abstract class Gather extends BaseOperation implements Reindexable, CollectsItems, ResetsKeys
 {
     /** @var array<string|int, mixed> */
     protected array $data = [];

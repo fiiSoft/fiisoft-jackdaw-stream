@@ -2,23 +2,37 @@
 
 namespace FiiSoft\Test\Jackdaw;
 
+use FiiSoft\Jackdaw\Discriminator\Discriminators;
 use FiiSoft\Jackdaw\Exception\InvalidParamException;
 use FiiSoft\Jackdaw\Exception\UnsupportedValueException;
 use FiiSoft\Jackdaw\Filter\Filters;
+use FiiSoft\Jackdaw\Internal\Check;
 use FiiSoft\Jackdaw\Mapper\Adapter\ReducerAdapter;
 use FiiSoft\Jackdaw\Mapper\Cast\ToBool;
 use FiiSoft\Jackdaw\Mapper\Cast\ToFloat;
 use FiiSoft\Jackdaw\Mapper\Cast\ToInt;
 use FiiSoft\Jackdaw\Mapper\Cast\ToString;
+use FiiSoft\Jackdaw\Mapper\Cast\ToTime;
 use FiiSoft\Jackdaw\Mapper\Concat;
 use FiiSoft\Jackdaw\Mapper\Exception\MapperExceptionFactory;
+use FiiSoft\Jackdaw\Mapper\Internal\ChainOfMappers;
+use FiiSoft\Jackdaw\Mapper\Internal\OperatingMode;
 use FiiSoft\Jackdaw\Mapper\JsonDecode;
 use FiiSoft\Jackdaw\Mapper\JsonEncode;
+use FiiSoft\Jackdaw\Mapper\Mapper;
+use FiiSoft\Jackdaw\Mapper\MapperMode;
+use FiiSoft\Jackdaw\Mapper\MapperReady;
 use FiiSoft\Jackdaw\Mapper\Mappers;
-use FiiSoft\Jackdaw\Mapper\Reverse;
+use FiiSoft\Jackdaw\Mapper\ReindexKeys\ReindexKeysSimple;
+use FiiSoft\Jackdaw\Mapper\ReverseArray;
+use FiiSoft\Jackdaw\Mapper\ReverseString;
+use FiiSoft\Jackdaw\Mapper\ShuffleArray;
+use FiiSoft\Jackdaw\Mapper\ShuffleString;
 use FiiSoft\Jackdaw\Mapper\Split;
 use FiiSoft\Jackdaw\Mapper\Trim;
+use FiiSoft\Jackdaw\Memo\Memo;
 use FiiSoft\Jackdaw\Reducer\Reducers;
+use FiiSoft\Jackdaw\Stream;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -165,6 +179,15 @@ final class MappersTest extends TestCase
         Mappers::toTime(null, 'd.m.Y')->map('2020-05-05');
     }
     
+    public function test_ToTime_fields_throws_exception_when_param_fields_is_empty(): void
+    {
+        $fields = [];
+        
+        $this->expectExceptionObject(InvalidParamException::describe('fields', $fields));
+        
+        ToTime::create([]);
+    }
+    
     public function test_ToString_can_map_simple_value_and_also_fields_in_arrays(): void
     {
         self::assertSame('15', Mappers::toString()->map(15));
@@ -196,6 +219,13 @@ final class MappersTest extends TestCase
         Mappers::formatTime()->map('foo');
     }
     
+    public function test_FormatTime_throws_exception_when_key_is_not_proper_object(): void
+    {
+        $this->expectExceptionObject(UnsupportedValueException::cannotCastNonTimeObjectToString('foo'));
+        
+        Mappers::formatTime()->mapKey('foo');
+    }
+    
     public function test_FormatTime_can_map_DateTimeInterface_into_string(): void
     {
         $dt = new \DateTimeImmutable('2000-03-10');
@@ -219,13 +249,22 @@ final class MappersTest extends TestCase
         self::assertSame(['name' => 'Joe'], $mapper->map(['id' => 1, 'name' => 'Joe']));
     }
     
-    public function test_Remove_from_Traversable(): void
+    public function test_Remove_from_Traversable_map(): void
     {
         $mapper = Mappers::remove('id');
         
         $value = new \ArrayObject(['id' => 1, 'name' => 'Joe']);
         
         self::assertEquals(new \ArrayObject(['name' => 'Joe']), $mapper->map($value));
+    }
+    
+    public function test_Remove_from_Traversable_key(): void
+    {
+        $mapper = Mappers::remove('id');
+        
+        $value = new \ArrayObject(['id' => 1, 'name' => 'Joe']);
+        
+        self::assertEquals(new \ArrayObject(['name' => 'Joe']), $mapper->mapKey($value));
     }
     
     public function test_Remove_from_Traversable_in_iterable_stream(): void
@@ -240,11 +279,18 @@ final class MappersTest extends TestCase
         self::assertEquals([new \ArrayObject(['name' => 'Joe'])], $result);
     }
     
-    public function test_Remove_throws_exception_on_invalid_argument(): void
+    public function test_Remove_map_throws_exception_on_invalid_argument(): void
     {
         $this->expectExceptionObject(MapperExceptionFactory::cannotRemoveFieldFrom(new \stdClass()));
         
         Mappers::remove('id')->map(new \stdClass());
+    }
+    
+    public function test_Remove_key_throws_exception_on_invalid_argument(): void
+    {
+        $this->expectExceptionObject(MapperExceptionFactory::cannotRemoveFieldFrom(new \stdClass()));
+        
+        Mappers::remove('id')->mapKey(new \stdClass());
     }
     
     public function test_Remove_throws_exception_on_invalid_argument_when_iterate_over_stream(): void
@@ -256,9 +302,14 @@ final class MappersTest extends TestCase
         }
     }
     
-    public function test_Reverse_can_handle_array(): void
+    public function test_Reverse_map_can_handle_array(): void
     {
         self::assertSame([3 => 'd', 2 => 'c', 1 => 'b', 0 => 'a'], Mappers::reverse()->map(['a', 'b', 'c', 'd']));
+    }
+    
+    public function test_Reverse_key_can_handle_array(): void
+    {
+        self::assertSame([3 => 'd', 2 => 'c', 1 => 'b', 0 => 'a'], Mappers::reverse()->mapKey(['a', 'b', 'c', 'd']));
     }
     
     public function test_Reverse_can_handle_string(): void
@@ -266,11 +317,18 @@ final class MappersTest extends TestCase
         self::assertSame('dcba', Mappers::reverse()->map('abcd'));
     }
     
-    public function test_Reverse_throws_exception_on_invalid_argument(): void
+    public function test_Reverse_map_throws_exception_on_invalid_argument(): void
     {
         $this->expectExceptionObject(MapperExceptionFactory::unableToReverse(15));
         
         Mappers::reverse()->map(15);
+    }
+    
+    public function test_Reverse_key_throws_exception_on_invalid_argument(): void
+    {
+        $this->expectExceptionObject(MapperExceptionFactory::unableToReverse(15));
+        
+        Mappers::reverse()->mapKey(15);
     }
     
     public function test_ToInt(): void
@@ -404,7 +462,7 @@ final class MappersTest extends TestCase
         self::assertSame([5.47, 5.0, 5, 5.27], $result);
     }
     
-    public function test_Round_throws_exception_when_argument_is_invalid(): void
+    public function test_Round_map_throws_exception_when_argument_is_invalid_1(): void
     {
         $value = 'this is not a number';
         $this->expectExceptionObject(MapperExceptionFactory::unableToRoundValue($value));
@@ -412,7 +470,15 @@ final class MappersTest extends TestCase
         Mappers::round()->map($value);
     }
     
-    public function test_Round_throws_exception_when_argument_is_invalid_and_stream_is_iterated(): void
+    public function test_Round_key_throws_exception_when_argument_is_invalid_1(): void
+    {
+        $value = 'this is not a number';
+        $this->expectExceptionObject(MapperExceptionFactory::unableToRoundValue($value));
+        
+        Mappers::round()->mapKey($value);
+    }
+    
+    public function test_Round_throws_exception_when_argument_is_invalid_2(): void
     {
         $value = 'this is not a number';
         $this->expectExceptionObject(MapperExceptionFactory::unableToRoundValue($value));
@@ -420,6 +486,34 @@ final class MappersTest extends TestCase
         foreach (Mappers::round()->buildStream([5, '8', $value, 3.245]) as $_) {
             //noop
         }
+    }
+    
+    public function test_Round_throws_exception_when_argument_is_invalid_3(): void
+    {
+        $value = 'this is not a number';
+        $this->expectExceptionObject(MapperExceptionFactory::unableToRoundValue($value));
+        
+        $mapper = Mappers::round()->inMode(MapperMode::VALUE_TO_KEY);
+        
+        foreach ($mapper->buildStream([5, '8', $value, 3.245]) as $_) {
+            //noop
+        }
+    }
+    
+    public function test_Round_throws_exception_when_argument_is_invalid_4(): void
+    {
+        $value = 'this is not a number';
+        $this->expectExceptionObject(MapperExceptionFactory::unableToRoundValue($value));
+        
+        Stream::from([5, '8', $value, 3.245])->flip()->keyToValue(Mappers::round())->run();
+    }
+    
+    public function test_Round_throws_exception_when_argument_is_invalid_5(): void
+    {
+        $value = 'this is not a number';
+        $this->expectExceptionObject(MapperExceptionFactory::unableToRoundValue($value));
+        
+        Stream::from([5, '8', $value, 3.245])->flip()->key(Mappers::round())->run();
     }
     
     public function test_getAdapter_can_create_Mapper_from_various_arguments(): void
@@ -442,9 +536,6 @@ final class MappersTest extends TestCase
         self::assertInstanceOf(Split::class, Mappers::getAdapter('explode'));
         self::assertInstanceOf(Split::class, Mappers::getAdapter('\explode'));
         
-        self::assertInstanceOf(Reverse::class, Mappers::getAdapter('array_reverse'));
-        self::assertInstanceOf(Reverse::class, Mappers::getAdapter('\array_reverse'));
-        
         self::assertInstanceOf(JsonEncode::class, Mappers::getAdapter('json_encode'));
         self::assertInstanceOf(JsonEncode::class, Mappers::getAdapter('\json_encode'));
         
@@ -453,6 +544,21 @@ final class MappersTest extends TestCase
         
         self::assertInstanceOf(Trim::class, Mappers::getAdapter('trim'));
         self::assertInstanceOf(Trim::class, Mappers::getAdapter('\trim'));
+        
+        self::assertInstanceOf(ReindexKeysSimple::class, Mappers::getAdapter('array_values'));
+        self::assertInstanceOf(ReindexKeysSimple::class, Mappers::getAdapter('\array_values'));
+        
+        self::assertInstanceOf(ReverseArray::class, Mappers::getAdapter('array_reverse'));
+        self::assertInstanceOf(ReverseArray::class, Mappers::getAdapter('\array_reverse'));
+        
+        self::assertInstanceOf(ReverseString::class, Mappers::getAdapter('strrev'));
+        self::assertInstanceOf(ReverseString::class, Mappers::getAdapter('\strrev'));
+        
+        self::assertInstanceOf(ShuffleArray::class, Mappers::getAdapter('shuffle'));
+        self::assertInstanceOf(ShuffleArray::class, Mappers::getAdapter('\shuffle'));
+        
+        self::assertInstanceOf(ShuffleString::class, Mappers::getAdapter('str_shuffle'));
+        self::assertInstanceOf(ShuffleString::class, Mappers::getAdapter('\str_shuffle'));
         
         self::assertInstanceOf(ReducerAdapter::class, Mappers::getAdapter(Reducers::max()));
     }
@@ -532,12 +638,13 @@ final class MappersTest extends TestCase
         $first = Mappers::remap([2 => 'foo']);
         $second = Mappers::remap(['foo' => 'bar', 1 => 'moo']);
         
-        self::assertTrue($first->mergeWith($second));
+        $data = [1 => 'world', 2 => 'hello'];
+        $expected = ['moo' => 'world', 'bar' => 'hello'];
         
-        self::assertSame(
-            ['bar' => 'hello', 'moo' => 'world'],
-            $first->map([1 => 'world', 2 => 'hello'])
-        );
+        self::assertSame($expected, $first->then($second)->map($data));
+        
+        self::assertTrue($first->mergeWith($second));
+        self::assertSame($expected, $first->map($data));
     }
     
     public function test_mappers_cannot_merge_with_incompatible_mappers(): void
@@ -548,6 +655,13 @@ final class MappersTest extends TestCase
         self::assertFalse(Mappers::trim()->mergeWith(Mappers::concat()));
         self::assertFalse(Mappers::simple('foo')->mergeWith(Mappers::concat()));
         self::assertFalse(Mappers::toBool()->mergeWith(Mappers::concat()));
+    }
+    
+    public function test_remap_as_swap(): void
+    {
+        $mapper = Mappers::remap(['f' => 'b', 'b' => 'f']);
+        
+        self::assertSame(['b' => 'foo', 'f' => 'bar'], $mapper->map(['f' => 'foo', 'b' => 'bar']));
     }
     
     public function test_Remove_can_merge_with_other_Remove_mapper(): void
@@ -644,7 +758,7 @@ final class MappersTest extends TestCase
         self::assertSame(['foo' => '1', 'bar' => '0'], $first->map(['foo' => 1, 'bar' => 0]));
     }
     
-    public function test_ToTime_can_merge_with_other_ToTime_mapper(): void
+    public function test_ToTime_fields_can_merge_with_other_ToTime_fields_mapper(): void
     {
         $first = Mappers::toTime('foo');
         $second = Mappers::toTime('bar');
@@ -654,6 +768,35 @@ final class MappersTest extends TestCase
         self::assertEquals(
             ['foo' => new \DateTimeImmutable('2020-01-01'), 'bar' => new \DateTimeImmutable('2020-12-12')],
             $first->map(['foo' => '2020-01-01', 'bar' => '2020-12-12'])
+        );
+    }
+    
+    public function test_ToTime_simple_can_merge_with_other_ToTime_simple_mapper(): void
+    {
+        $first = Mappers::toTime();
+        $second = Mappers::toTime();
+    
+        self::assertTrue($first->mergeWith($second));
+        self::assertEquals(new \DateTimeImmutable('2020-01-01'), $first->map('2020-01-01'));
+    }
+    
+    public function test_ToTime_simple_merge(): void
+    {
+        self::assertTrue(Mappers::toTime(null, 'ddmmYY')->mergeWith(Mappers::toTime(null, 'ddmmYY')));
+     
+        self::assertTrue(
+            Mappers::toTime(null, null, 'Europe/Paris')->mergeWith(Mappers::toTime(null, null, 'Europe/Paris'))
+        );
+        
+        $currentTimeZone = \date_default_timezone_get();
+        
+        self::assertTrue(Mappers::toTime()->mergeWith(Mappers::toTime(null, null, $currentTimeZone)));
+        self::assertTrue(Mappers::toTime(null, null, $currentTimeZone)->mergeWith(Mappers::toTime()));
+        
+        self::assertFalse(Mappers::toTime()->mergeWith(Mappers::toTime('foo')));
+        self::assertFalse(Mappers::toTime()->mergeWith(Mappers::toTime(null, 'ddmmYY')));
+        self::assertFalse(
+            Mappers::toTime(null, null, 'Europe/Paris')->mergeWith(Mappers::toTime(null, null, 'Europe/London'))
         );
     }
     
@@ -728,26 +871,45 @@ final class MappersTest extends TestCase
         self::assertSame([1 => ['a'], 3 => [4], 5 => ['foo' => 'bar'], 7 => ['joe' => 'doe']], $result);
     }
     
-    public function test_Shuffle_can_mix_elements_in_arrays(): void
+    public function test_Shuffle_map_can_mix_elements_in_arrays(): void
     {
         $array = \range(1, 1000);
         
         self::assertNotSame($array, Mappers::shuffle()->map($array));
     }
     
+    public function test_Shuffle_key_can_mix_elements_in_arrays(): void
+    {
+        $array = \range(1, 1000);
+        
+        self::assertNotSame($array, Mappers::shuffle()->mapKey($array));
+    }
+    
     public function test_Shuffle_can_mix_chars_in_strings(): void
     {
         $string = \str_repeat(\implode('', \range('a', 'z')), 10);
         
-        self::assertNotSame($string, Mappers::shuffle()->map($string));
+        $result = Mappers::shuffle()->map($string);
+        
+        self::assertIsString($result);
+        self::assertSame(\strlen($string), \strlen($result));
+        self::assertNotSame($string, $result);
     }
     
-    public function test_Shuffle_can_transform_iterator_into_array_with_mixed_elements(): void
+    public function test_Shuffle_map_can_transform_iterator_into_array_with_mixed_elements(): void
     {
         $array = \range(1, 1000);
         $iterator = new \ArrayIterator($array);
         
-        self::assertNotSame($array, Mappers::getAdapter('\shuffle')->map($iterator));
+        self::assertNotSame($array, Mappers::shuffle()->map($iterator));
+    }
+    
+    public function test_Shuffle_key_can_transform_iterator_into_array_with_mixed_elements(): void
+    {
+        $array = \range(1, 1000);
+        $iterator = new \ArrayIterator($array);
+        
+        self::assertNotSame($array, Mappers::shuffle()->mapKey($iterator));
     }
     
     public function test_split(): void
@@ -773,13 +935,13 @@ final class MappersTest extends TestCase
     {
         $this->expectExceptionObject(InvalidParamException::byName('field'));
         
-        Mappers::fieldValue(false);
+        Mappers::field(false);
     }
     
     public function test_FieldValue_allows_to_merge_only_with_other_FieldValue_mapper(): void
     {
-        $first = Mappers::fieldValue('foo');
-        $second = Mappers::fieldValue('bar');
+        $first = Mappers::field('foo');
+        $second = Mappers::field('bar');
         
         self::assertTrue($first->mergeWith($second));
         self::assertFalse($first->mergeWith(Mappers::simple('zoo')));
@@ -854,7 +1016,7 @@ final class MappersTest extends TestCase
     
     public function test_FieldValue_can_handle_ArrayAccess_implementations(): void
     {
-        self::assertSame('a', Mappers::fieldValue('foo')->map(new \ArrayObject(['foo' => 'a'])));
+        self::assertSame('a', Mappers::field('foo')->map(new \ArrayObject(['foo' => 'a'])));
     }
     
     public function test_MapField_can_handle_ArrayAccess_implementations(): void
@@ -956,5 +1118,816 @@ final class MappersTest extends TestCase
             ['a' => 8, 'e' => 9, 'g' => 5, 'n' => 3],
             Mappers::reorderKeys(['a', 'e'])->map(['g' => 5, 'e' => 9, 'n' => 3, 'a' => 8])
         );
+    }
+    
+    public function test_changing_mapper_operating_mode_has_no_effect_on_method_mapKey(): void
+    {
+        self::assertSame('C', $this->getMapperInMode(MapperMode::VALUE_TO_VALUE)->mapKey('c', 2));
+        self::assertSame('C', $this->getMapperInMode(MapperMode::VALUE_TO_KEY)->mapKey('c', 2));
+        self::assertSame('C', $this->getMapperInMode(MapperMode::KEY_TO_VALUE)->mapKey('c', 2));
+        self::assertSame('C', $this->getMapperInMode(MapperMode::KEY_TO_KEY)->mapKey('c', 2));
+    }
+    
+    public function test_changing_mapper_operating_mode_has_no_effect_on_method_map(): void
+    {
+        self::assertSame('C', $this->getMapperInMode(MapperMode::VALUE_TO_VALUE)->map('c', 2));
+        self::assertSame('C', $this->getMapperInMode(MapperMode::VALUE_TO_KEY)->map('c', 2));
+        self::assertSame('C', $this->getMapperInMode(MapperMode::KEY_TO_VALUE)->map('c', 2));
+        self::assertSame('C', $this->getMapperInMode(MapperMode::KEY_TO_KEY)->map('c', 2));
+    }
+    
+    public function test_use_mapper_in_valueToValue_mode_as_iterator(): void
+    {
+        $mapper = $this->getMapperInMode(MapperMode::VALUE_TO_VALUE);
+     
+        $this->examineMapper($mapper, ['a', 'b', 'c'], ['A', 'B', 'C']);
+    }
+    
+    public function test_use_mapper_in_valueToKey_mode_as_iterator(): void
+    {
+        $mapper = $this->getMapperInMode(MapperMode::VALUE_TO_KEY);
+     
+        $this->examineMapper($mapper, ['a', 'b', 'c'], ['A' => 'a', 'B' => 'b', 'C' => 'c']);
+    }
+    
+    public function test_use_mapper_in_keyToValue_mode_as_iterator(): void
+    {
+        $mapper = $this->getMapperInMode(MapperMode::KEY_TO_VALUE);
+        
+        $this->examineMapper($mapper, ['a' => 0, 'b' => 1, 'c' => 2], ['a' => 'A', 'b' => 'B', 'c' => 'C']);
+    }
+    
+    public function test_use_mapper_in_keyToKey_mode_as_iterator(): void
+    {
+        $mapper = $this->getMapperInMode(MapperMode::KEY_TO_KEY);
+     
+        $this->examineMapper($mapper, ['a' => 0, 'b' => 1, 'c' => 2], ['A' => 0, 'B' => 1, 'C' => 2]);
+    }
+    
+    private function getMapperInMode(int $mapperMode): Mapper
+    {
+        return Mappers::getAdapter('strtoupper')->inMode($mapperMode);
+    }
+    
+    private function examineMapper(Mapper $mapper, iterable $data, array $expected): void
+    {
+        $result = [];
+        foreach ($mapper->buildStream($data) as $key => $value) {
+            $result[$key] = $value;
+        }
+        
+        self::assertSame($expected, $result);
+    }
+    
+    public function test_mapper_throws_exception_when_param_mapperMode_is_invalid(): void
+    {
+        $this->expectExceptionObject(OperatingMode::invalidMapperModeException(5));
+        
+        Mappers::reverse()->inMode(5);
+    }
+    
+    public function test_mappers_composition_in_valueToValue_mode(): void
+    {
+        $mapper = $this->compositionMapper();
+        
+        $this->assertCompositionMapperMapsValuesAsExpected($mapper);
+    }
+    
+    public function test_mappers_composition_iterate_in_valueToValue_mode(): void
+    {
+        $mapper = $this->compositionMapper();
+        
+        $result = [];
+        foreach ($mapper->buildStream([5, ' FOO ', ' fOO_5']) as $val) {
+            $result[] = $val;
+        }
+        
+        self::assertSame(['5', 'foo', 'foo|5'], $result);
+    }
+    
+    public function test_mappers_composition_in_keyToKey_mode(): void
+    {
+        $mapper = $this->compositionMapper(MapperMode::KEY_TO_KEY);
+        
+        $this->assertCompositionMapperMapsKeysAsExpected($mapper);
+    }
+    
+    public function test_mappers_composition_iterate_in_keyToKey_mode(): void
+    {
+        $mapper = $this->compositionMapper(MapperMode::KEY_TO_KEY);
+        
+        $result = [];
+        foreach ($mapper->buildStream([5 => 1, ' FOO ' => 2, ' fOO_5' => 3]) as $key => $val) {
+            $result[$key] = $val;
+        }
+        
+        self::assertSame(['5' => 1, 'foo' => 2, 'foo|5' => 3], $result);
+    }
+    
+    public function test_mappers_composition_in_keyToValue_mode(): void
+    {
+        $mapper = $this->compositionMapper(MapperMode::KEY_TO_VALUE);
+        
+        $this->assertCompositionMapperMapsKeysAsExpected($mapper);
+    }
+    
+    public function test_mappers_composition_iterate_in_keyToValue_mode(): void
+    {
+        $mapper = $this->compositionMapper(MapperMode::KEY_TO_VALUE);
+        
+        $this->examineKeyToValueMapperAgainstIterable($mapper);
+    }
+    
+    private function examineKeyToValueMapperAgainstIterable(Mapper $mapper): void
+    {
+        $result = [];
+        foreach ($mapper->buildStream([5 => 1, ' FOO ' => 2, ' fOO_5' => 3]) as $key => $val) {
+            $result[$key] = $val;
+        }
+        
+        self::assertSame([5 => '5', ' FOO ' => 'foo', ' fOO_5' => 'foo|5'], $result);
+    }
+    
+    public function test_mappers_composition_in_valueToKey_mode(): void
+    {
+        $mapper = $this->compositionMapper(MapperMode::VALUE_TO_KEY);
+        
+        $this->assertCompositionMapperMapsValuesAsExpected($mapper);
+    }
+    
+    public function test_mappers_composition_iterate_in_valueToKey_mode(): void
+    {
+        $mapper = $this->compositionMapper(MapperMode::VALUE_TO_KEY);
+        
+        $this->examineValueToKeyMapperAgainstIterable($mapper);
+    }
+    
+    private function examineValueToKeyMapperAgainstIterable(Mapper $mapper): void
+    {
+        $result = [];
+        foreach ($mapper->buildStream([1 => 5, 2 => ' FOO ', 3 => ' fOO_5']) as $key => $val) {
+            $result[$key] = $val;
+        }
+        
+        self::assertSame(['5' => 5, 'foo' => ' FOO ', 'foo|5' => ' fOO_5'], $result);
+    }
+    
+    private function assertCompositionMapperMapsValuesAsExpected(Mapper $mapper): void
+    {
+        self::assertSame('', $mapper->map(''));
+        self::assertSame('5', $mapper->map(5));
+        self::assertSame('foo', $mapper->map(' FOO '));
+        self::assertSame('foo|5', $mapper->map(' FOO_5 '));
+    }
+    
+    private function assertCompositionMapperMapsKeysAsExpected(Mapper $mapper): void
+    {
+        self::assertSame('', $mapper->mapKey(''));
+        self::assertSame('5', $mapper->mapKey(5));
+        self::assertSame('foo', $mapper->mapKey(' FOO '));
+        self::assertSame('foo|5', $mapper->mapKey(' FOO_5 '));
+    }
+    
+    private function compositionMapper(int $mode = MapperMode::VALUE_TO_VALUE): Mapper
+    {
+        return Mappers::toString()
+            ->then('trim')
+            ->then('strtolower')
+            ->then(static fn(string $v): string => \str_replace('_', '|', $v))
+            ->inMode($mode);
+    }
+    
+    public function test_cannot_compose_mappers_in_different_operating_modes_1(): void
+    {
+        $this->expectExceptionObject(MapperExceptionFactory::cannotStackMappersWithDifferentOperatingModes());
+        
+        Mappers::toString()->then(Mappers::split()->inMode(MapperMode::KEY_TO_KEY));
+    }
+    
+    public function test_cannot_compose_mappers_in_different_operating_modes_2(): void
+    {
+        $this->expectExceptionObject(MapperExceptionFactory::cannotStackMappersWithDifferentOperatingModes());
+        
+        Mappers::toString()
+            ->then(Mappers::concat())
+            ->then(Mappers::split()->inMode(MapperMode::KEY_TO_KEY));
+    }
+    
+    public function test_compose_of_the_mapper_with_itself_is_protected(): void
+    {
+        $mapper = Mappers::toString();
+        
+        self::assertSame($mapper, $mapper->then($mapper));
+    }
+    
+    public function test_compose_of_the_ChainOfMappers_with_itself_is_protected(): void
+    {
+        $mapper = Mappers::toString()->then(Mappers::concat());
+        
+        self::assertSame($mapper, $mapper->then($mapper));
+    }
+    
+    public function test_at_least_two_mappers_are_required_to_build_ChainOfMappers(): void
+    {
+        $this->expectExceptionObject(InvalidParamException::byName('mappers'));
+        
+        ChainOfMappers::create(Mappers::skip(1));
+    }
+    
+    public function test_ChainOfMappers_can_be_always_merged_with_itself(): void
+    {
+        $mapper = Mappers::toString()->then(Mappers::concat());
+        
+        self::assertTrue($mapper->mergeWith($mapper));
+    }
+    
+    public function test_ChainOfMappers_can_always_merge_any_other_mapper_in_the_same_working_mode(): void
+    {
+        $mapper = $this->ChainOfMappers();
+        
+        self::assertTrue($mapper->mergeWith(Mappers::getAdapter('strtolower')));
+        self::assertTrue($mapper->mergeWith(Mappers::getAdapter(
+            static fn(string $v): string => \str_replace('_', '|', $v)
+        )));
+        
+        $this->assertCompositionMapperMapsValuesAsExpected($mapper);
+    }
+    
+    public function test_ChainOfMappers_cannot_merge_other_mapper_in_diffferent_working_mode(): void
+    {
+        $mapper = $this->ChainOfMappers();
+        
+        self::assertFalse($mapper->mergeWith(Mappers::concat()->inMode(MapperMode::VALUE_TO_KEY)));
+        self::assertFalse($mapper->mergeWith(Mappers::concat()->inMode(MapperMode::KEY_TO_VALUE)));
+        self::assertFalse($mapper->mergeWith(Mappers::concat()->inMode(MapperMode::KEY_TO_KEY)));
+    }
+    
+    public function test_merge_two_ChainOfMappers_instances_1(): void
+    {
+        $chain1 = $this->ChainOfMappers();
+        
+        $chain2 = Mappers::getAdapter('strtolower')->then(Mappers::getAdapter(
+            static fn(string $v): string => \str_replace('_', '|', $v)
+        ));
+        
+        self::assertTrue($chain1->mergeWith($chain2));
+        
+        $this->assertCompositionMapperMapsValuesAsExpected($chain1);
+    }
+    
+    public function test_merge_two_ChainOfMappers_instances_2(): void
+    {
+        $chain1 = $this->ChainOfMappers()->inMode(MapperMode::KEY_TO_VALUE);
+        
+        $chain2 = Mappers::getAdapter('strtolower')->then(Mappers::getAdapter(
+            static fn(string $v): string => \str_replace('_', '|', $v)
+        ))->inMode(MapperMode::KEY_TO_VALUE);
+        
+        self::assertTrue($chain1->mergeWith($chain2));
+        
+        $this->assertCompositionMapperMapsKeysAsExpected($chain1);
+        $this->examineKeyToValueMapperAgainstIterable($chain1);
+    }
+    
+    public function test_merge_two_ChainOfMappers_instances_3(): void
+    {
+        $chain1 = $this->ChainOfMappers()->inMode(MapperMode::VALUE_TO_KEY);
+        
+        $chain2 = Mappers::getAdapter('strtolower')->then(Mappers::getAdapter(
+            static fn(string $v): string => \str_replace('_', '|', $v)
+        ))->inMode(MapperMode::VALUE_TO_KEY);
+        
+        self::assertTrue($chain1->mergeWith($chain2));
+        
+        $this->assertCompositionMapperMapsValuesAsExpected($chain1);
+        $this->examineValueToKeyMapperAgainstIterable($chain1);
+    }
+    
+    public function test_equals_of_ChainOfMappers_1(): void
+    {
+        $mapper = $this->ChainOfMappers();
+        
+        self::assertTrue($mapper->equals($mapper));
+    }
+    
+    public function test_equals_of_ChainOfMappers_2(): void
+    {
+        $mapper = $this->ChainOfMappers();
+        $other = $this->ChainOfMappers();
+
+        self::assertTrue($mapper->equals($other));
+    }
+    
+    public function test_equals_of_ChainOfMappers_3(): void
+    {
+        $mapper = $this->ChainOfMappers();
+        $other = $mapper->inMode(MapperMode::VALUE_TO_KEY);
+        
+        self::assertFalse($mapper->equals($other));
+    }
+    
+    public function test_equals_of_ChainOfMappers_4(): void
+    {
+        $mapper = $this->ChainOfMappers();
+        $other = $mapper->then(Mappers::concat());
+        
+        self::assertFalse($mapper->equals($other));
+    }
+    
+    public function test_equals_of_ChainOfMappers_5(): void
+    {
+        $mapper = $this->ChainOfMappers();
+        
+        $first = $mapper->then(Mappers::concat());
+        $second = $mapper->then(Mappers::toString());
+        
+        self::assertFalse($first->equals($second));
+    }
+    
+    public function test_equals_of_ChainOfMappers_6(): void
+    {
+        $mapper = $this->ChainOfMappers();
+        
+        self::assertFalse($mapper->equals(Mappers::increment()));
+    }
+    
+    private function ChainOfMappers(): Mapper
+    {
+        return Mappers::toString()->then(Mappers::trim());
+    }
+    
+    public function test_iterate_mapper_value(): void
+    {
+        $expected1 = ['a' => 1, 'b' => 2];
+        $expected2 = [1 => 1, 2 => 2];
+        
+        $this->examineMapperInAllModes(
+            Mappers::value(), ['a' => 1, 'b' => 2], $expected1, $expected2, $expected2, $expected1
+        );
+    }
+    
+    public function test_iterate_mapper_key(): void
+    {
+        $expected1 = ['a' => 'a', 'b' => 'b'];
+        $expected2 = ['a' => 1, 'b' => 2];
+        
+        $this->examineMapperInAllModes(
+            Mappers::key(), ['a' => 1, 'b' => 2], $expected1, $expected2, $expected2, $expected1
+        );
+    }
+    
+    public function test_iterate_mapper_trim(): void
+    {
+        $this->examineMapperInAllModes(
+            Mappers::trim(),
+            [' a ' => ' b ', ' c ' => ' d '],
+            [' a ' => 'b', ' c ' => 'd'],
+            ['b' => ' b ', 'd' => ' d '],
+            ['a' => ' b ', 'c' => ' d '],
+            [' a ' => 'a', ' c ' => 'c']
+        );
+    }
+    
+    private function examineMapperInAllModes(
+        Mapper $mapper, array $data, array $val2val, array $val2key, array $key2key, array $key2val
+    ): void
+    {
+        $this->examineMapper($mapper, $data, $val2val);
+        $this->examineMapper($mapper->inMode(MapperMode::VALUE_TO_KEY), $data, $val2key);
+        $this->examineMapper($mapper->inMode(MapperMode::KEY_TO_VALUE), $data, $key2val);
+        $this->examineMapper($mapper->inMode(MapperMode::KEY_TO_KEY), $data, $key2key);
+    }
+    
+    /**
+     * @dataProvider getDataForTestMapperEquals
+     */
+    #[DataProvider('getDataForTestMapperEquals')]
+    public function test_mapper_equals(MapperReady ...$mappers): void
+    {
+        foreach ($mappers as $index => $mapper) {
+            $mappers[$index] = Mappers::getAdapter($mapper);
+        }
+        
+        /* @var $mappers Mapper[] */
+        [$mapper1, $mapper2] = \array_slice($mappers, 0, 2);
+        $differentMappers = \array_slice($mappers, 2);
+        
+        self::assertTrue($mapper1->equals($mapper1));
+        self::assertTrue($mapper1->equals($mapper2));
+        
+        self::assertFalse($mapper1->equals(Mappers::getAdapter(static fn(int $a): int => $a + 1)));
+        self::assertFalse($mapper1->equals($mapper1->inMode(MapperMode::KEY_TO_KEY)));
+        
+        foreach ($differentMappers as $differentMapper) {
+            self::assertFalse($mapper1->equals($differentMapper));
+        }
+    }
+    
+    public static function getDataForTestMapperEquals(): \Generator
+    {
+        //mapper1 and mapper2 are equal mappers, all further are different
+        
+        yield 'discriminatorAdapter' => [
+            Mappers::getAdapter(Discriminators::dayOfWeek()),
+            Mappers::getAdapter(Discriminators::dayOfWeek()),
+            Mappers::getAdapter(Discriminators::byValue())
+        ];
+        
+        yield 'filterAdapter' => [
+            Mappers::getAdapter(Filters::isString()),
+            Mappers::getAdapter(Filters::isString()),
+            Mappers::getAdapter(Filters::isBool()),
+            Mappers::getAdapter(Filters::isString(Check::KEY))
+        ];
+        
+        $iterator = new \ArrayIterator();
+        yield 'iteratorAdapter' => [
+            Mappers::getAdapter($iterator),
+            Mappers::getAdapter($iterator),
+            Mappers::getAdapter(new \ArrayIterator())
+        ];
+        
+        $memoValue = Memo::value();
+        yield 'memoReaderAdapter_value' => [
+            Mappers::getAdapter($memoValue),
+            Mappers::getAdapter($memoValue),
+            Mappers::getAdapter(Memo::value())
+        ];
+        
+        $memoKey = Memo::key();
+        yield 'memoReaderAdapter_key' => [
+            Mappers::getAdapter($memoKey),
+            Mappers::getAdapter($memoKey),
+            Mappers::getAdapter(Memo::key())
+        ];
+        
+        $memoFull = Memo::full();
+        yield 'memoReaderAdapter_full' => [
+            Mappers::getAdapter($memoFull->tuple()),
+            Mappers::getAdapter($memoFull->tuple()),
+            Mappers::getAdapter($memoFull->value()),
+            Mappers::getAdapter(Memo::full()->tuple())
+        ];
+        
+        yield 'reducerAdapter' => [
+            Mappers::getAdapter(Reducers::average()),
+            Mappers::getAdapter(Reducers::average()),
+            Mappers::getAdapter(Reducers::average(2)),
+            Mappers::getAdapter(Reducers::count())
+        ];
+        
+        $sequence = Memo::sequence();
+        yield 'sequenceAdapter' => [
+            Mappers::getAdapter($sequence),
+            Mappers::getAdapter($sequence),
+            Mappers::getAdapter(Memo::sequence())
+        ];
+        
+        yield 'toArray' => [
+            Mappers::toArray(),
+            Mappers::toArray(),
+            Mappers::toArray(true)
+        ];
+        
+        yield 'toBool_fields' => [
+            Mappers::toBool('foo'),
+            Mappers::toBool('foo'),
+            Mappers::toBool('x'),
+            Mappers::toBool()
+        ];
+        
+        yield 'toBool_simple' => [
+            Mappers::toBool(),
+            Mappers::toBool(),
+            Mappers::toBool('foo'),
+        ];
+        
+        yield 'toFloat_fields' => [
+            Mappers::toFloat('foo'),
+            Mappers::toFloat('foo'),
+            Mappers::toFloat('x'),
+            Mappers::toFloat()
+        ];
+        
+        yield 'toFloat_simple' => [
+            Mappers::toFloat(),
+            Mappers::toFloat(),
+            Mappers::toFloat('foo'),
+        ];
+        
+        yield 'toInt_fields' => [
+            Mappers::toInt('foo'),
+            Mappers::toInt('foo'),
+            Mappers::toInt('x'),
+            Mappers::toInt()
+        ];
+        
+        yield 'toInt_simple' => [
+            Mappers::toInt(),
+            Mappers::toInt(),
+            Mappers::toInt('foo'),
+        ];
+        
+        yield 'toString_simple' => [
+            Mappers::toString(),
+            Mappers::toString(),
+            Mappers::toString('foo'),
+        ];
+        
+        yield 'toString_fields' => [
+            Mappers::toString(['foo', 'bar']),
+            Mappers::toString(['bar', 'foo']),
+            Mappers::toString('bar'),
+            Mappers::toString(),
+        ];
+        
+        yield 'toTime_fields' => [
+            Mappers::toTime('foo', null, 'Europe/Warsaw'),
+            Mappers::toTime('foo', null, 'Europe/Warsaw'),
+            Mappers::toTime('foo', 'Y-m-d', 'Europe/Warsaw'),
+            Mappers::toTime('foo', null, 'Europe/London'),
+            Mappers::toTime('x', null, 'Europe/Warsaw')
+        ];
+        
+        yield 'toTime_simple' => [
+            Mappers::toTime(null, null, 'Europe/London'),
+            Mappers::toTime(null, null, 'Europe/London'),
+            Mappers::toTime(null, 'Ymd', 'Europe/London'),
+            Mappers::toTime(null, null, 'Europe/Paris')
+        ];
+        
+        $append = static fn(int $a, int $b) => $a * $b;
+        yield 'append' => [
+            Mappers::append('a', $append),
+            Mappers::append('a', $append),
+            Mappers::append('b', $append),
+            Mappers::append('a', static fn(int $a, int $b) => $a * $b)
+        ];
+        
+        $byArgs = static fn(int $a, int $b) => $a * $b;
+        yield 'byArgs' => [
+            Mappers::byArgs($byArgs),
+            Mappers::byArgs($byArgs),
+            Mappers::byArgs(static fn(int $a, int $b) => $a * $b),
+        ];
+        
+        yield 'complete' => [
+            Mappers::complete('a', 'strtolower'),
+            Mappers::complete('a', 'strtolower'),
+            Mappers::complete('a', 'trim'),
+            Mappers::complete('b', 'strtolower')
+        ];
+        
+        yield 'concat' => [
+            Mappers::concat(),
+            Mappers::concat(),
+            Mappers::concat('|')
+        ];
+        
+        yield 'decrement' => [
+            Mappers::decrement(),
+            Mappers::decrement(),
+            Mappers::decrement(2)
+        ];
+        
+        yield 'dictionary' => [
+            Mappers::dictionary(['a' => 'b']),
+            Mappers::dictionary(['a' => 'b']),
+            Mappers::dictionary(['a' => 'c']),
+            Mappers::dictionary(['a' => 'b', 'c' => 'd']),
+            Mappers::dictionaryOrElse(['a' => 'b'], null)
+        ];
+        
+        yield 'dictionaryOrElse_simple' => [
+            Mappers::dictionaryOrElse(['a' => 1, 'b' => 2], 3),
+            Mappers::dictionaryOrElse(['b' => 2, 'a' => 1], 3),
+            Mappers::dictionaryOrElse(['a' => 1, 'b' => 2], 'foo'),
+            Mappers::dictionaryOrElse(['a' => 1, 'b' => 10], 3),
+        ];
+        
+        yield 'dictionaryOrElse_mapper' => [
+            Mappers::dictionaryOrElse(['a' => 1, 'b' => 2], 'strtoupper'),
+            Mappers::dictionaryOrElse(['b' => 2, 'a' => 1], 'strtoupper'),
+            Mappers::dictionaryOrElse(['a' => 1, 'b' => 2], 'strtolower'),
+            Mappers::dictionaryOrElse(['a' => 1, 'b' => 10], 'strtoupper'),
+        ];
+        
+        yield 'extract_multi' => [
+            Mappers::extract(['a', 'b']),
+            Mappers::extract(['a', 'b']),
+            Mappers::extract(['a', 'b'], 'bar'),
+            Mappers::extract(['a', 'c']),
+            Mappers::extract(['a'])
+        ];
+        
+        yield 'extract_single' => [
+            Mappers::extract('foo'),
+            Mappers::extract('foo'),
+            Mappers::extract('foo', 'bar'),
+            Mappers::extract('bar')
+        ];
+        
+        yield 'field' => [
+            Mappers::field('a'),
+            Mappers::field('a'),
+            Mappers::field('x')
+        ];
+        
+        yield 'formatTime' => [
+            Mappers::formatTime(),
+            Mappers::formatTime(),
+            Mappers::formatTime('Y-m-d')
+        ];
+        
+        yield 'increment' => [
+            Mappers::increment(),
+            Mappers::increment(),
+            Mappers::increment(2)
+        ];
+        
+        yield 'jsonDecode' => [
+            Mappers::jsonDecode(),
+            Mappers::jsonDecode(),
+            Mappers::jsonDecode(\JSON_BIGINT_AS_STRING),
+            Mappers::jsonDecode(null, false)
+        ];
+        
+        yield 'jsonEncode' => [
+            Mappers::jsonEncode(),
+            Mappers::jsonEncode(),
+            Mappers::jsonEncode(\JSON_BIGINT_AS_STRING)
+        ];
+        
+        yield 'multiMapper' => [
+            Mappers::getAdapter(['lower' => 'strtolower', 'upper' => 'strtoupper']),
+            Mappers::getAdapter(['lower' => 'strtolower', 'upper' => 'strtoupper']),
+            Mappers::getAdapter(['upper' => 'strtoupper', 'lower' => 'strtolower']),
+            Mappers::getAdapter(['lower' => 'strtoupper', 'upper' => 'strtolower']),
+            Mappers::getAdapter(['lower' => 'strtolower', 'trim']),
+            Mappers::getAdapter(['strtolower', 'strtoupper', 'trim']),
+        ];
+        
+        yield 'extractWhen' => [
+            Mappers::extractWhen('is_string'),
+            Mappers::extractWhen('is_string'),
+            Mappers::extractWhen('is_int'),
+            Mappers::extractWhen('is_string', Check::KEY),
+            Mappers::removeWhen('is_string')
+        ];
+        
+        yield 'mapField' => [
+            Mappers::mapField('a', 'strtolower'),
+            Mappers::mapField('a', 'strtolower'),
+            Mappers::mapField('a', 'trim'),
+            Mappers::mapField('b', 'strtolower')
+        ];
+        
+        yield 'moveTo_key' => [
+            Mappers::moveTo('foo', 'key'),
+            Mappers::moveTo('foo', 'key'),
+            Mappers::moveTo('bar'),
+            Mappers::moveTo('foo', 'boo')
+        ];
+        
+        yield 'moveTo' => [
+            Mappers::moveTo('foo'),
+            Mappers::moveTo('foo'),
+            Mappers::moveTo('bar'),
+            Mappers::moveTo('foo', 'key'),
+        ];
+        
+        $v1 = 1;
+        $v2 = 1;
+        yield 'readFrom' => [
+            Mappers::readFrom($v1),
+            Mappers::readFrom($v1),
+            Mappers::readFrom($v2)
+        ];
+        
+        yield 'reindexKeys_1' => [
+            Mappers::reindexKeys(),
+            Mappers::reindexKeys(),
+            Mappers::reindexKeys(1),
+            Mappers::reindexKeys(0, 2)
+        ];
+        
+        yield 'reindexKeys_2' => [
+            Mappers::reindexKeys(1),
+            Mappers::reindexKeys(1),
+            Mappers::reindexKeys(1, 2),
+            Mappers::reindexKeys()
+        ];
+        
+        yield 'remap' => [
+            Mappers::remap(['a' => 'b']),
+            Mappers::remap(['a' => 'b']),
+            Mappers::remap(['a' => 'c']),
+            Mappers::remap(['a' => 'b', 'c' => 'd'])
+        ];
+        
+        yield 'remove_1' => [
+            Mappers::remove('a'),
+            Mappers::remove(['a']),
+            Mappers::remove('b')
+        ];
+        
+        yield 'remove_2' => [
+            Mappers::remove(['a', 'b']),
+            Mappers::remove(['b', 'a']),
+            Mappers::remove(['b'])
+        ];
+        
+        yield 'reorderKeys' => [
+            Mappers::reorderKeys(['foo', 'bar']),
+            Mappers::reorderKeys(['foo', 'bar']),
+            Mappers::reorderKeys(['bar', 'foo']),
+            Mappers::reorderKeys(['foo', 'bar', 'zoo']),
+        ];
+        
+        yield 'replace' => [
+            Mappers::replace('a', 'X'),
+            Mappers::replace('a', 'X'),
+            Mappers::replace('a', 'o'),
+            Mappers::replace('o', 'X')
+        ];
+        
+        yield 'round' => [
+            Mappers::round(),
+            Mappers::round(),
+            Mappers::round(1)
+        ];
+        
+        yield 'split' => [
+            Mappers::split(),
+            Mappers::split(),
+            Mappers::split(',')
+        ];
+        
+        yield 'tokenize' => [
+            Mappers::tokenize(),
+            Mappers::tokenize(),
+            Mappers::tokenize('|')
+        ];
+    }
+    
+    public function test_map_reverse_throws_exception_on_invalid_value_1(): void
+    {
+        $this->expectExceptionObject(MapperExceptionFactory::unableToReverse(15));
+        
+        Stream::from(['aaaa', ['a', 'b', 'c'], 15])->map(Mappers::reverse())->run();
+    }
+    
+    public function test_map_reverse_throws_exception_on_invalid_value_2(): void
+    {
+        $this->expectExceptionObject(MapperExceptionFactory::unableToReverse(15));
+        
+        Stream::from(['aaaa', ['a', 'b', 'c'], 15])->mapKey(Mappers::reverse())->run();
+    }
+    
+    public function test_map_reverse_throws_exception_on_invalid_value_3(): void
+    {
+        $this->expectExceptionObject(MapperExceptionFactory::unableToReverse(15));
+        
+        Stream::from(['aaaa', ['a', 'b', 'c'], 15])->flip()->key(Mappers::reverse())->run();
+    }
+    
+    public function test_map_reverse_throws_exception_on_invalid_value_4(): void
+    {
+        $this->expectExceptionObject(MapperExceptionFactory::unableToReverse(15));
+        
+        Stream::from(['aaaa', ['a', 'b', 'c'], 15])->flip()->keyToValue(Mappers::reverse())->run();
+    }
+    
+    public function test_map_reverse_throws_exception_on_invalid_value_5(): void
+    {
+        $this->expectExceptionObject(MapperExceptionFactory::unableToReverse(15));
+        
+        Mappers::reverse()->map(15);
+    }
+    
+    public function test_map_formatTime_throws_exception_on_invalid_argument(): void
+    {
+        $this->expectExceptionObject(UnsupportedValueException::cannotCastNonTimeObjectToString('tomorrow'));
+        
+        Stream::from([new \DateTime('now'), 'tomorrow', new \DateTimeImmutable('yesterday')])
+            ->map(Mappers::formatTime())
+            ->run();
+    }
+    
+    public function test_mapKey_formatTime_throws_exception_on_invalid_argument(): void
+    {
+        $this->expectExceptionObject(UnsupportedValueException::cannotCastNonTimeObjectToString('tomorrow'));
+        
+        Stream::from([new \DateTime('now'), 'tomorrow', new \DateTimeImmutable('yesterday')])
+            ->mapKey(Mappers::formatTime())
+            ->run();
+    }
+    
+    public function test_Shuffle_with_non_shufflable_argument(): void
+    {
+        $shuffle = Mappers::shuffle();
+        
+        self::assertSame(5, $shuffle->map(5));
+        self::assertSame(5, $shuffle->mapKey(5));
     }
 }

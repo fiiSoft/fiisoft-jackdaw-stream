@@ -10,6 +10,7 @@ use FiiSoft\Jackdaw\Exception\UnsupportedValueException;
 use FiiSoft\Jackdaw\Filter\Filters;
 use FiiSoft\Jackdaw\Internal\Check;
 use FiiSoft\Jackdaw\Mapper\Mappers;
+use FiiSoft\Jackdaw\Memo\Memo;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -94,7 +95,7 @@ final class DiscriminatorsTest extends TestCase
     
     public function test_Mapper_can_be_used_as_Discriminator(): void
     {
-        $discriminator = Discriminators::getAdapter(Mappers::fieldValue('gender'));
+        $discriminator = Discriminators::getAdapter(Mappers::field('gender'));
         
         self::assertSame('man', $discriminator->classify(['id' => 5, 'gender' => 'man']));
         self::assertSame('woman', $discriminator->classify(['id' => 7, 'gender' => 'woman']));
@@ -146,5 +147,135 @@ final class DiscriminatorsTest extends TestCase
         $this->expectExceptionObject(UnsupportedValueException::cannotCastNonTimeObjectToString('foo'));
         
         Discriminators::dayOfWeek()->classify('foo');
+    }
+    
+    public function test_yesNo_equals(): void
+    {
+        $sut = Discriminators::yesNo('is_string');
+        
+        self::assertTrue($sut->equals($sut));
+        self::assertTrue($sut->equals(Discriminators::yesNo('is_string')));
+        
+        self::assertFalse($sut->equals(Discriminators::yesNo('is_string', 'y')));
+        self::assertFalse($sut->equals(Discriminators::yesNo('is_string', 'yes', 'n')));
+        self::assertFalse($sut->equals(Discriminators::yesNo('\is_string')));
+        
+        $sut1 = Discriminators::yesNo(static fn($v): bool => \is_string($v));
+        $sut2 = Discriminators::yesNo(static fn($v): bool => \is_string($v));
+        
+        self::assertFalse($sut1->equals($sut2));
+        
+        $callable = static fn($v): bool => \is_string($v);
+        $sut1 = Discriminators::yesNo($callable);
+        $sut2 = Discriminators::yesNo($callable);
+        
+        self::assertTrue($sut1->equals($sut2));
+        
+        self::assertFalse($sut->equals(Discriminators::byValue()));
+    }
+    
+    public function test_readFrom_equals(): void
+    {
+        $v1 = 1;
+        $sut1 = Discriminators::readFrom($v1);
+        $sut2 = Discriminators::readFrom($v1);
+        
+        $v2 = 1;
+        $sut3 = Discriminators::readFrom($v2);
+        
+        self::assertTrue($sut1->equals($sut1));
+        self::assertTrue($sut1->equals($sut2));
+        
+        self::assertFalse($sut1->equals($sut3));
+        
+        self::assertFalse($sut3->equals(Discriminators::byKey()));
+    }
+    
+    public function test_alternately_equals(): void
+    {
+        $sut1 = Discriminators::alternately(['a', 1]);
+        $sut2 = Discriminators::alternately(['a']);
+        $sut3 = Discriminators::alternately(['a', 1]);
+        
+        self::assertTrue($sut1->equals($sut1));
+        self::assertTrue($sut1->equals($sut3));
+        
+        self::assertFalse($sut1->equals($sut2));
+        self::assertFalse($sut1->equals(Discriminators::byValue()));
+    }
+    
+    public function test_byValue_equals(): void
+    {
+        $sut1 = Discriminators::byValue();
+        $sut2 = Discriminators::byValue();
+        $sut3 = Discriminators::byKey();
+        
+        self::assertTrue($sut1->equals($sut1));
+        self::assertTrue($sut1->equals($sut2));
+        
+        self::assertFalse($sut1->equals($sut3));
+    }
+    
+    public function test_byField_equals(): void
+    {
+        $sut1 = Discriminators::byField('a');
+        $sut2 = Discriminators::byField('a');
+        $sut3 = Discriminators::byField('a', 'b');
+        $sut4 = Discriminators::byField('b');
+        
+        self::assertTrue($sut1->equals($sut1));
+        self::assertTrue($sut1->equals($sut2));
+        
+        self::assertFalse($sut1->equals($sut3));
+        self::assertFalse($sut1->equals($sut4));
+        self::assertFalse($sut1->equals(Discriminators::byValue()));
+    }
+    
+    public function test_FilterAdapter_equals(): void
+    {
+        $sut1 = Discriminators::getAdapter(Filters::isString());
+        $sut2 = Discriminators::getAdapter(Filters::isString());
+        $sut3 = Discriminators::getAdapter(Filters::isBool());
+        $sut4 = Discriminators::byValue();
+        
+        self::assertTrue($sut1->equals($sut1));
+        self::assertTrue($sut1->equals($sut2));
+        
+        self::assertFalse($sut1->equals($sut3));
+        self::assertFalse($sut1->equals($sut4));
+    }
+    
+    public function test_MapperAdapter_equals(): void
+    {
+        $sut1 = Discriminators::getAdapter(Mappers::split());
+        $sut2 = Discriminators::getAdapter(Mappers::split());
+        $sut3 = Discriminators::getAdapter(Mappers::concat());
+        $sut4 = Discriminators::byValue();
+        
+        self::assertTrue($sut1->equals($sut1));
+        self::assertTrue($sut1->equals($sut2));
+        
+        self::assertFalse($sut1->equals($sut3));
+        self::assertFalse($sut1->equals($sut4));
+    }
+    
+    public function test_MemoReaderAdapter_equals(): void
+    {
+        $memo1 = Memo::value();
+        $memo2 = Memo::value();
+        $memo3 = Memo::key();
+        
+        $sut1 = Discriminators::getAdapter($memo1);
+        $sut2 = Discriminators::getAdapter($memo1);
+        $sut3 = Discriminators::getAdapter($memo3);
+        $sut4 = Discriminators::byValue();
+        $sut5 = Discriminators::getAdapter($memo2);
+        
+        self::assertTrue($sut1->equals($sut1));
+        self::assertTrue($sut1->equals($sut2));
+        
+        self::assertFalse($sut1->equals($sut3));
+        self::assertFalse($sut1->equals($sut4));
+        self::assertFalse($sut1->equals($sut5));
     }
 }

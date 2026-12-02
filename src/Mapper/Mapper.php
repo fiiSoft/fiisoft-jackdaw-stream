@@ -16,6 +16,13 @@ interface Mapper extends MapperReady, DiscriminatorReady, TransformerReady, Stre
     public function map($value, $key = null);
     
     /**
+     * @param mixed $key
+     * @param mixed $value
+     * @return mixed
+     */
+    public function mapKey($key, $value = null);
+    
+    /**
      * @return bool true when other mapper has been merged
      */
     public function mergeWith(Mapper $other): bool;
@@ -26,7 +33,25 @@ interface Mapper extends MapperReady, DiscriminatorReady, TransformerReady, Stre
     public function equals(Mapper $other): bool;
     
     /**
-     * @return Mapper a new instance that "knows" it's for mapping keys instead of values
+     * Returns Mapper in specified operating mode. Immutable operation.
+     *
+     * @param int $mapperMode one of the MapperMode::* constants
      */
-    public function makeKeyMapper(): Mapper;
+    public function inMode(int $mapperMode): Mapper;
+    
+    /**
+     * @return int current operating mode of the mapper; one of the MapperMode::* constants
+     */
+    public function getMode(): int;
+    
+    /**
+     * Mappers composition. Immutable operation.
+     *
+     * Created mapper: $m4 = $m1->then($m2)->then($m3)
+     * allows to call $m4->map($v)
+     * which is equal to $m3->map($m2->map($m1->map($v)))
+     *
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $next
+     */
+    public function then($next): Mapper;
 }

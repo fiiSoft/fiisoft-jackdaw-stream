@@ -33,4 +33,9 @@ abstract class GenericDiscriminator implements Discriminator
     {
         $this->callable = $classifier;
     }
+    
+    final public function equals(Discriminator $other): bool
+    {
+        return $other === $this || $other instanceof $this && $other->callable === $this->callable;
+    }
 }

@@ -45,4 +45,9 @@ final class Alternately implements Discriminator
         $this->iterator = new \InfiniteIterator(new \ArrayIterator($this->classifiers));
         $this->iterator->rewind();
     }
+    
+    public function equals(Discriminator $other): bool
+    {
+        return $other === $this || $other instanceof $this && $other->classifiers === $this->classifiers;
+    }
 }

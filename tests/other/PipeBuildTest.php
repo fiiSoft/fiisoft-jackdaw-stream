@@ -176,15 +176,147 @@ final class PipeBuildTest extends TestCase
         self::assertSame([1, 2, 3], Stream::from([3, 6, 2, 5, 1, 4])->shuffle()->best(3)->toArray());
     }
     
+    public function test_ShuffleArray_ShuffleArray(): void
+    {
+        $data = [1, 2, 3, 4];
+        $result = Stream::from($data)->shuffleArray()->shuffleArray()->toArrayAssoc();
+        
+        \ksort($result);
+        self::assertSame($data, $result);
+    }
+    
+    public function test_ShuffleArray_ShuffleValues(): void
+    {
+        $data = ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4];
+        $result = Stream::from($data)->shuffleArray()->shuffleValues()->toArrayAssoc();
+        $this->examineShuffleValues($result);
+    }
+    
+    public function test_ShuffleArray_ShuffleChunks(): void
+    {
+        $data = ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4];
+        $result = Stream::from($data)->shuffleArray()->shuffle(2)->toArrayAssoc();
+        
+        \ksort($result);
+        self::assertSame($data, $result);
+    }
+    
+    public function test_ShuffleArray_ShuffleAll(): void
+    {
+        $data = ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4];
+        $result = Stream::from($data)->shuffleArray()->shuffle()->toArrayAssoc();
+        
+        \ksort($result);
+        self::assertSame($data, $result);
+    }
+    
+    public function test_ShuffleValues_ShuffleArray(): void
+    {
+        $data = ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4];
+        $result = Stream::from($data)->shuffleValues()->shuffleArray()->toArrayAssoc();
+        $this->examineShuffleValues($result);
+    }
+    
+    public function test_ShuffleValues_ShuffleValues(): void
+    {
+        $data = ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4];
+        $result = Stream::from($data)->shuffleValues()->shuffleValues()->toArrayAssoc();
+        $this->examineShuffleValues($result);
+    }
+    
+    public function test_ShuffleValues_ShuffleChunks(): void
+    {
+        $data = ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4];
+        $result = Stream::from($data)->shuffleValues()->shuffle(2)->toArrayAssoc();
+        $this->examineShuffleValues($result);
+    }
+    
+    public function test_ShuffleValues_ShuffleAll(): void
+    {
+        $data = ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4];
+        $result = Stream::from($data)->shuffleValues()->shuffle()->toArrayAssoc();
+        $this->examineShuffleValues($result);
+    }
+    
+    public function test_ShuffleAll_ShuffleAll(): void
+    {
+        $data = ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4];
+        $result = Stream::from($data)->shuffle()->shuffle()->toArrayAssoc();
+        
+        \ksort($result);
+        self::assertSame($data, $result);
+    }
+    
+    public function test_ShuffleAll_ShuffleChunks(): void
+    {
+        $data = ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4];
+        $result = Stream::from($data)->shuffle()->shuffle(2)->toArrayAssoc();
+        
+        \ksort($result);
+        self::assertSame($data, $result);
+    }
+    
+    public function test_ShuffleAll_ShuffleArray(): void
+    {
+        $data = ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4];
+        $result = Stream::from($data)->shuffle()->shuffleValues()->toArrayAssoc();
+        $this->examineShuffleValues($result);
+    }
+    
+    public function test_ShuffleChunks_ShuffleChunks(): void
+    {
+        $data = ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4];
+        $result = Stream::from($data)->shuffle(2)->shuffle(3)->toArrayAssoc();
+        
+        \ksort($result);
+        self::assertSame($data, $result);
+    }
+    
+    public function test_ShuffleChunks_ShuffleAll(): void
+    {
+        $data = ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4];
+        $result = Stream::from($data)->shuffle(2)->shuffle()->toArrayAssoc();
+        
+        \ksort($result);
+        self::assertSame($data, $result);
+    }
+    
+    public function test_ShuffleChunks_ShuffleArray(): void
+    {
+        $data = ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4];
+        $result = Stream::from($data)->shuffle(2)->shuffleArray()->toArrayAssoc();
+        
+        \ksort($result);
+        self::assertSame($data, $result);
+    }
+    
+    public function test_ShuffleChunks_ShuffleValues(): void
+    {
+        $data = ['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4];
+        $result = Stream::from($data)->shuffle(2)->shuffleValues()->toArrayAssoc();
+        $this->examineShuffleValues($result);
+    }
+    
+    private function examineShuffleValues(array $result): void
+    {
+        $values = \array_values($result);
+        \sort($values);
+        self::assertSame([1, 2, 3, 4], $values);
+        
+        $keys = \array_keys($result);
+        \sort($keys);
+        self::assertSame([0, 1, 2, 3], $keys);
+    }
+    
     public function test_Reverse_Sort(): void
     {
-        self::assertSame([1, 2, 3, 4, 5, 6], Stream::from([3, 6, 2, 5, 1, 4])->shuffle()->sort()->toArray());
+        self::assertSame([1, 2, 3, 4, 5, 6], Stream::from([3, 6, 2, 5, 1, 4])->reverse()->sort()->toArray());
     }
     
     public function test_Reverse_SortLimited(): void
     {
-        self::assertSame([1, 2, 3, 4, 5, 6], Stream::from([3, 6, 2, 5, 1, 4])->shuffle()->best(10)->toArray());
-        self::assertSame([1, 2, 3], Stream::from([3, 6, 2, 5, 1, 4])->shuffle()->best(3)->toArray());
+        self::assertSame([1, 2, 3, 4, 5, 6], Stream::from([3, 6, 2, 5, 1, 4])->reverse()->best(10)->toArray());
+        self::assertSame([1, 2, 3], Stream::from([3, 6, 2, 5, 1, 4])->reverse()->best(3)->toArray());
     }
     
     public static function getDataForTestShuffleReverseSortingOperation(): array
@@ -192,8 +324,8 @@ final class PipeBuildTest extends TestCase
         return [
             'Shuffle-Sort' => [Operations::shuffle(), Operations::sort()],
             'Shuffle-SortLimited' => [Operations::shuffle(), Operations::sortLimited(100)],
-            'Reverse-Sort' => [Operations::reverse(), Operations::sort()],
-            'Reverse-SortLimited' => [Operations::reverse(), Operations::sortLimited(100)],
+            'ReverseFull-Sort' => [Operations::reverse(), Operations::sort()],
+            'ReverseFull-SortLimited' => [Operations::reverse(), Operations::sortLimited(100)],
         ];
     }
     
@@ -223,7 +355,7 @@ final class PipeBuildTest extends TestCase
         self::assertSame([3 => 1, 7 => 1], $result);
     }
     
-    public function test_Segregate_Last_with_onerror_handler(): void
+    public function test_Segregate_Last_alternative(): void
     {
         $result = Stream::from([4, 2, 3, 1, 5, 2, 3, 1, 5, 2, 4])
             ->onError(OnError::skip())
@@ -272,9 +404,9 @@ final class PipeBuildTest extends TestCase
      * @dataProvider getDataForTestSortLimitedTail
      */
     #[DataProvider('getDataForTestSortLimitedTail')]
-    public function test_SortLimited_Tail(int $limit, int $tail, array $expected): void
+    public function test_Sort_Limit_Tail(int $limit, int $tail, array $expected): void
     {
-        $result = Stream::from([4, 2, 3, 1, 4, 2, 5, 3, 4, 5, 3, 6])->best($limit)->tail($tail)->toArray();
+        $result = Stream::from([4, 2, 3, 1, 4, 2, 5, 3, 4, 5, 3, 6])->sort()->limit($limit)->tail($tail)->toArray();
         
         self::assertSame($expected, $result);
     }
@@ -367,42 +499,36 @@ final class PipeBuildTest extends TestCase
     public function test_Limit_one_Reverse(): void
     {
         $data = ['a' => 4, 'b' => 2, 'c' => 3, 'd' => 1, 'e' => 5, 'f' => 2, 'g' => 3, 'h' => 1, 'i' => 5, 'j' => 2];
-        
         self::assertSame(['a' => 4], Stream::from($data)->limit(1)->reverse()->toArrayAssoc());
     }
     
     public function test_Segregate_one_Reverse(): void
     {
         $data = ['a' => 4, 'b' => 2, 'c' => 3, 'd' => 1, 'e' => 5, 'f' => 2, 'g' => 3, 'h' => 1, 'i' => 5, 'j' => 2];
-        
         self::assertSame([['d' => 1, 'h' => 1]], Stream::from($data)->segregate(1)->reverse()->toArrayAssoc());
     }
     
     public function test_SortLimited_one_Reverse(): void
     {
         $data = ['a' => 4, 'b' => 2, 'c' => 3, 'd' => 1, 'e' => 5, 'f' => 2, 'g' => 3, 'h' => 1, 'i' => 5, 'j' => 2];
-        
         self::assertSame(['d' => 1], Stream::from($data)->best(1)->reverse()->toArrayAssoc());
     }
     
     public function test_Sort_Reverse(): void
     {
         $data = ['b' => 2, 'c' => 3, 'd' => 1];
-        
         self::assertSame(['c' => 3, 'b' => 2, 'd' => 1], Stream::from($data)->sort()->reverse()->toArrayAssoc());
     }
     
     public function test_Sort_Tail(): void
     {
         $result = Stream::from([6, 2, 5, 3, 4, 1, 7, 8])->sort()->tail(3)->toArrayAssoc();
-        
         self::assertSame([0 => 6, 6 => 7, 8], $result);
     }
     
     public function test_Sort_First(): void
     {
         $result = Stream::from([6, 2, 5, 3, 4, 1, 7, 8])->sort()->first()->toArrayAssoc();
-        
         self::assertSame([5 => 1], $result);
     }
     
@@ -417,20 +543,28 @@ final class PipeBuildTest extends TestCase
     public function test_Skip_Skip(): void
     {
         $result = Stream::from([4, 2, 3, 1, 5, 2, 3, 1, 5, 2, 4])->skip(2)->skip(3)->toArrayAssoc();
-        
         self::assertSame([5 => 2, 3, 1, 5, 2, 4], $result);
     }
     
-    public function test_MapKey_Reindex(): void
+    public function test_MapKey_Reindex_1(): void
     {
         $result = Stream::from(['a', 'b', 'c', 'd'])->mapKey(Mappers::value())->reindex(1, 2)->toArrayAssoc();
         self::assertSame([1 => 'a', 3 => 'b', 5 => 'c', 7 => 'd'], $result);
     }
     
+    public function test_MapKey_Reindex_2(): void
+    {
+        $result = Stream::from(['a' => 'a', 'b' => 'b', 'c' => 'c', 'd' => 'd'])
+            ->key('strtoupper')
+            ->reindex(1, 2)
+            ->toArrayAssoc();
+        
+        self::assertSame([1 => 'a', 3 => 'b', 5 => 'c', 7 => 'd'], $result);
+    }
+    
     public function test_Flip_Flip(): void
     {
-        $result = Stream::from(['a', 'b', 'c', 'd'])->flip()->flip()->toArrayAssoc();
-        self::assertSame(['a', 'b', 'c', 'd'], $result);
+        self::assertSame(['a', 'b', 'c', 'd'], Stream::from(['a', 'b', 'c', 'd'])->flip()->flip()->toArrayAssoc());
     }
     
     public function test_Flip_MapKey_with_Value(): void
@@ -481,7 +615,7 @@ final class PipeBuildTest extends TestCase
         
         $result = Stream::from($data)
             ->mapKey(Mappers::value())
-            ->mapKey(Mappers::fieldValue('key'))
+            ->mapKey(Mappers::field('key'))
             ->toArrayAssoc();
         
         self::assertSame([
@@ -1313,6 +1447,38 @@ final class PipeBuildTest extends TestCase
     public function test_until_with_negation(): void
     {
         self::assertSame(['a', 'b'], Stream::from(['a', 'b', 1, 'c'])->until(Filters::NOT('is_string'))->toArray());
+    }
+    
+    public function test_reverseArray_reindex_standard(): void
+    {
+        self::assertSame(
+            [5, 4, 3, 2, 1],
+            Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4, 'e' => 5])->reverseArray()->reindex()->toArrayAssoc()
+        );
+    }
+    
+    public function test_reverseArray_reindex_custom(): void
+    {
+        self::assertSame(
+            [1 => 4, 3 => 3, 5 => 2, 7 => 1],
+            Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4])->reverseArray()->reindex(1, 2)->toArrayAssoc()
+        );
+    }
+    
+    public function test_reverseValues_reindex_standard(): void
+    {
+        self::assertSame(
+            [5, 4, 3, 2, 1],
+            Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4, 'e' => 5])->reverseValues()->reindex()->toArrayAssoc()
+        );
+    }
+    
+    public function test_reverseValues_reindex_custom(): void
+    {
+        self::assertSame(
+            [1 => 4, 3 => 3, 5 => 2, 7 => 1],
+            Stream::from(['a' => 1, 'b' => 2, 'c' => 3, 'd' => 4])->reverseValues()->reindex(1, 2)->toArrayAssoc()
+        );
     }
     
     private static function buildReindexReindexableTestData(array $normal, array $reindexed, array $custom): array

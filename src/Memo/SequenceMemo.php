@@ -5,7 +5,7 @@ namespace FiiSoft\Jackdaw\Memo;
 use FiiSoft\Jackdaw\Exception\JackdawException;
 use FiiSoft\Jackdaw\Internal\Destroyable;
 use FiiSoft\Jackdaw\Mapper\MapperReady;
-use FiiSoft\Jackdaw\Matcher\Matcher;
+use FiiSoft\Jackdaw\Matcher\MatcherReady;
 use FiiSoft\Jackdaw\Operation\Internal\ForkReady;
 use FiiSoft\Jackdaw\Producer\ProducerReady;
 use FiiSoft\Jackdaw\Reducer\Reducer;
@@ -38,7 +38,20 @@ interface SequenceMemo extends MemoWriter, ForkReady, ProducerReady, MapperReady
      */
     public function keyOf(int $index);
     
+    /**
+     * @return int current number of elements in the sequence
+     */
     public function count(): int;
+    
+    /**
+     * Alias for count()
+     */
+    public function length(): int;
+    
+    /**
+     * @return int|null max length of the sequence or null when sequence is infinite
+     */
+    public function maxLength(): ?int;
     
     public function isFull(): bool;
     
@@ -86,8 +99,8 @@ interface SequenceMemo extends MemoWriter, ForkReady, ProducerReady, MapperReady
     public function reduce($reducer);
     
     /**
-     * @param SequenceInspector|callable(SequenceMemo): bool $inspector callable gets SequenceMemo as the argument
-     *                                                                  and must return bool
+     * @param SequenceInspectorReady|callable(SequenceMemo): bool $inspector callable gets SequenceMemo as the argument
+     *                                                            and must return bool
      */
     public function inspect($inspector): SequencePredicate;
     
@@ -103,9 +116,24 @@ interface SequenceMemo extends MemoWriter, ForkReady, ProducerReady, MapperReady
      * When $matcher is NULL then sequence and $pattern elements are compared by their values only.
      *
      * @param array<string|int, mixed> $pattern
-     * @param Matcher|callable|null $matcher callable must accept two or four arguments and return bool or int
+     * @param MatcherReady|callable|null $matcher callable must accept two or four arguments and return bool or int
      */
     public function matches(array $pattern, $matcher = null): SequencePredicate;
+    
+    /**
+     * Add many pairs of key->value to the sequence at once.
+     *
+     * @param iterable<string|int, mixed> $elements
+     */
+    public function append(iterable $elements): void;
+    
+    /**
+     * Append single value to the sequence.
+     * Keys of values added this way are indexed numerically by 1 starting from 0.
+     *
+     * @param mixed $value
+     */
+    public function add($value): void;
     
     public function stream(): Stream;
 }

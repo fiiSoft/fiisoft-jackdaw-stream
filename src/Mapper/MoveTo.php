@@ -3,11 +3,11 @@
 namespace FiiSoft\Jackdaw\Mapper;
 
 use FiiSoft\Jackdaw\Internal\Helper;
-use FiiSoft\Jackdaw\Mapper\Internal\StateMapper;
-use FiiSoft\Jackdaw\Mapper\MoveTo\MoveToFieldKey;
+use FiiSoft\Jackdaw\Mapper\Internal\BaseMapper;
 use FiiSoft\Jackdaw\Mapper\MoveTo\MoveToField;
+use FiiSoft\Jackdaw\Mapper\MoveTo\MoveToFieldKey;
 
-abstract class MoveTo extends StateMapper
+abstract class MoveTo extends BaseMapper
 {
     /** @var string|int */
     protected $field;

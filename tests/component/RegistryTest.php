@@ -43,7 +43,7 @@ final class RegistryTest extends TestCase
         //then
         $result = Stream::from([1, 2, 3])
             ->map(static fn(int $value): string => $value.$reg->get('foo'))
-            ->toString();
+            ->toString(',');
         
         self::assertSame('1bar,2bar,3bar', $result);
     }

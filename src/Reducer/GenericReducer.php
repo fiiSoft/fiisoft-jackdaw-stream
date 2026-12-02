@@ -34,9 +34,8 @@ final class GenericReducer implements Reducer
      */
     public function consume($value): void
     {
-        $this->hasAny = true;
-        
         if ($this->isFirst) {
+            $this->hasAny = true;
             $this->isFirst = false;
             $this->result = $value;
         } else {
@@ -59,5 +58,10 @@ final class GenericReducer implements Reducer
         $this->isFirst = true;
         $this->hasAny = false;
         $this->result = null;
+    }
+    
+    public function equals(Reducer $other): bool
+    {
+        return $other === $this || $other instanceof $this && $other->reducer === $this->reducer;
     }
 }

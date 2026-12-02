@@ -19,7 +19,7 @@ use FiiSoft\Jackdaw\Filter\Size\Length\LengthFilter;
 use FiiSoft\Jackdaw\Filter\String\{Contains, EndsWith, InSet, NotContains, NotEndsWith, NotInSet, NotStartsWith,
     StartsWith, StringFilterPhony, StrIs, StrIsNot};
 use FiiSoft\Jackdaw\Filter\Time\Compare\IdleTimeComp;
-use FiiSoft\Jackdaw\Filter\Time\Compare\Point\Is;
+use FiiSoft\Jackdaw\Filter\Time\Compare\Point\TimeIs;
 use FiiSoft\Jackdaw\Filter\Time\Day;
 use FiiSoft\Jackdaw\Filter\Time\TimeFilter;
 use FiiSoft\Jackdaw\Internal\Check;
@@ -910,7 +910,7 @@ final class FiltersATest extends TestCase
         yield 'String_NotInSet' => [static fn(int $mode) => NotInSet::create($mode, ['a'])];
         yield 'String_StrIsNot' => [static fn(int $mode) => StrIsNot::create($mode, 'a')];
         
-        yield 'TimeFilter' => [static fn(int $mode) => TimeFilter::create($mode, new Is('now'))];
+        yield 'TimeFilter' => [static fn(int $mode) => TimeFilter::create($mode, new TimeIs('now'))];
         yield 'CountFilter' => [static fn(int $mode) => CountFilter::create($mode, Filters::number()->eq(1))];
         yield 'LengthFilter' => [static fn(int $mode) => LengthFilter::create($mode, Filters::number()->eq(1))];
         

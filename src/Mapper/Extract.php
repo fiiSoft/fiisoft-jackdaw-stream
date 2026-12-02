@@ -4,9 +4,9 @@ namespace FiiSoft\Jackdaw\Mapper;
 
 use FiiSoft\Jackdaw\Mapper\Extract\MultiExtract;
 use FiiSoft\Jackdaw\Mapper\Extract\SingleExtract;
-use FiiSoft\Jackdaw\Mapper\Internal\StateMapper;
+use FiiSoft\Jackdaw\Mapper\Internal\BaseMapper;
 
-abstract class Extract extends StateMapper
+abstract class Extract extends BaseMapper
 {
     /** @var mixed|null */
     protected $orElse;

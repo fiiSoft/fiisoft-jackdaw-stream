@@ -56,7 +56,12 @@
         "DoWhile": false,
         "Throw_": false,
         "BitwiseAnd": false,
-        "Assignment": false
+        "Assignment": false,
+        "PlusEqual": false,
+        "UnwrapArrayValues": false,
+        "UnwrapArrayReverse": false,
+        "RoundingFamily": false,
+        "ArrayOneItem": false
     },
     "logs": {
         "html": "var/infection.html"

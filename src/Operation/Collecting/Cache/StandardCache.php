@@ -45,7 +45,7 @@ final class StandardCache extends Cache
         return parent::streamingFinished($signal);
     }
     
-    public function forceCollectingData(): Cache
+    public function eagerCache(): Cache
     {
         return new EagerCache();
     }

@@ -2,6 +2,7 @@
 
 namespace FiiSoft\Jackdaw\Mapper\Exception;
 
+use FiiSoft\Jackdaw\Exception\InvalidOperationException;
 use FiiSoft\Jackdaw\Exception\JackdawException;
 use FiiSoft\Jackdaw\Exception\OperationFailedException;
 use FiiSoft\Jackdaw\Exception\UnsupportedValueException;
@@ -71,5 +72,10 @@ final class MapperExceptionFactory
         }
         
         return OperationFailedException::create($message);
+    }
+    
+    public static function cannotStackMappersWithDifferentOperatingModes(): JackdawException
+    {
+        return InvalidOperationException::create('Cannot stack mappers with different operating modes');
     }
 }

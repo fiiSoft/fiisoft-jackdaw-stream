@@ -2,6 +2,8 @@
 
 namespace FiiSoft\Jackdaw\Discriminator;
 
+use FiiSoft\Jackdaw\Internal\Helper;
+
 final class Reference implements Discriminator
 {
     /** @var mixed REFERENCE */
@@ -21,5 +23,11 @@ final class Reference implements Discriminator
     public function classify($value, $key = null)
     {
         return $this->discriminator;
+    }
+    
+    public function equals(Discriminator $other): bool
+    {
+        return $other === $this || $other instanceof $this
+            && Helper::areReferencesTheSame($other->discriminator, $this->discriminator);
     }
 }

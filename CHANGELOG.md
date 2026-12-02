@@ -1,5 +1,47 @@
 # Changelog
 
+## 15.0.0
+
+#### The most painful changes:
+
+- ResultApi::toString() default separator is an empty string now, not a comma like before
+- Stream::toString() default separator is an empty string now, not a comma like before
+- Stream::concat() default separator is an empty string now, not a space char like before
+- Mappers::fieldValue() renamed to Mappers::field()
+- some of SequenceInspector classes has been moved to different locations
+- some operations and mappers work in a subtle different way
+
+#### Other changes:
+
+- reworked concept of mappers and mapping operations
+- fixed many errors (and new added, for sure)  
+<br>
+- added Discriminator::equals()
+- added Reducer::equals()  
+<br>  
+- added Filters::alwaysTrue() and Filters::alwaysFalse()
+- added ResultApi::value() - alias for get()  
+<br>
+- added Mapper::mapKey(), Mapper::getMode(), Mapper::inMode(), Mapper::then()
+- added Mappers::stringShuffle(), Mappers::arrayShuffle(), Mappers::stringReverse(), Mappers::arrayReverse()
+- added Mappers::extractWhen(), Mappers::removeWhen(), 
+- added Mappers::dictionary(), Mappers::dictionaryOrElse()
+- added Mappers::multiMap()    
+<br>  
+- added Producers::chopper()  
+<br>
+- added class Inspectors with static fabric methods to produce various SequenceInspector 
+- SequenceInspector got several methods to compose logic operations: and(), or(), andNot(), orNot(), negate()
+- added SequenceMemo::length() as an alias for SequenceMemo::count()
+- added SequenceMemo::maxLength(), SequenceMemo::append(), SequenceMemo::add()  
+<br>
+- added Stream::chop(), Stream::substitute(), Stream::substituteOrElse(), Stream::uniqueLast()
+- added Stream::reverseArray(), Stream::reverseValues(), Stream::shuffleArray(), Stream::shuffleValues()
+- added Stream::copyKeyToValue(), Stream::copyValueToKey()
+- added Stream::key(), Stream::keyToValue()  
+<br>
+- exposed public interfaces which are supposed to be stable: ConsumerApi, DiscriminatorApi, FilterApi, MapperApi, MatcherApi, SequenceInspectorApi, TransformerApi
+
 ## 14.3.0
 
 - added By::field(), By::fieldAsc(), By::fieldDesc()

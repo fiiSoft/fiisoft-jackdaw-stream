@@ -6,14 +6,16 @@ use FiiSoft\Jackdaw\Exception\InvalidParamException;
 use FiiSoft\Jackdaw\Internal\Item;
 use FiiSoft\Jackdaw\Internal\Signal;
 use FiiSoft\Jackdaw\Operation\Internal\BaseOperation;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\CollectsItems;
 use FiiSoft\Jackdaw\Operation\Internal\ItemBuffer\CircularItemBuffer;
 use FiiSoft\Jackdaw\Operation\Internal\ItemBuffer\ItemBuffer;
 use FiiSoft\Jackdaw\Operation\Internal\ItemBuffer\ItemBufferClient;
 
-final class Tail extends BaseOperation implements ItemBufferClient
+final class Tail extends BaseOperation implements ItemBufferClient, CollectsItems
 {
     private ItemBuffer $buffer;
     private int $length;
+    private bool $reverse = false;
     
     public function __construct(int $length)
     {
@@ -58,7 +60,7 @@ final class Tail extends BaseOperation implements ItemBufferClient
             return [];
         }
         
-        yield from $this->buffer->createProducer();
+        yield from $this->buffer->createProducer($this->reverse);
         
         $this->buffer->destroy();
     }
@@ -69,7 +71,7 @@ final class Tail extends BaseOperation implements ItemBufferClient
             return false;
         }
         
-        $signal->restartWith($this->buffer->createProducer(), $this->next);
+        $signal->restartWith($this->buffer->createProducer($this->reverse), $this->next);
         
         return true;
     }
@@ -83,6 +85,11 @@ final class Tail extends BaseOperation implements ItemBufferClient
     public function length(): int
     {
         return $this->length;
+    }
+    
+    public function reverseIteration(): void
+    {
+        $this->reverse = true;
     }
     
     public function destroy(): void

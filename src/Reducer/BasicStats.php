@@ -71,4 +71,9 @@ final class BasicStats implements Reducer
     {
         return $this->count > 0;
     }
+    
+    public function equals(Reducer $other): bool
+    {
+        return $other === $this || $other instanceof $this && $other->precision === $this->precision;
+    }
 }

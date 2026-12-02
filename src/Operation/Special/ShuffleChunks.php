@@ -5,11 +5,12 @@ namespace FiiSoft\Jackdaw\Operation\Special;
 use FiiSoft\Jackdaw\Exception\InvalidParamException;
 use FiiSoft\Jackdaw\Internal\Item;
 use FiiSoft\Jackdaw\Internal\Signal;
+use FiiSoft\Jackdaw\Operation\Special\Shuffle\Shuffle;
+use FiiSoft\Jackdaw\Operation\Special\Shuffle\ShuffleItems;
 
-final class ShuffleChunks extends Shuffle
+final class ShuffleChunks extends ShuffleItems
 {
     private int $chunkSize;
-    private int $count = 0;
     
     protected function __construct(int $chunkSize)
     {
@@ -26,13 +27,27 @@ final class ShuffleChunks extends Shuffle
     {
         $this->items[] = clone $signal->item;
         
-        if (++$this->count === $this->chunkSize) {
+        if (\count($this->items) === $this->chunkSize) {
+            
             \shuffle($this->items);
             $signal->continueWith($this->iterator->with($this->items), $this->next);
             
             $this->items = [];
-            $this->count = 0;
         }
+    }
+    
+    public function streamingFinished(Signal $signal): bool
+    {
+        if (empty($this->items)) {
+            return parent::streamingFinished($signal);
+        }
+        
+        \shuffle($this->items);
+        
+        $signal->restartWith($this->iterator->with($this->items), $this->next);
+        $this->items = [];
+        
+        return true;
     }
     
     public function buildStream(iterable $stream): iterable
@@ -42,7 +57,7 @@ final class ShuffleChunks extends Shuffle
         foreach ($stream as $item->key => $item->value) {
             $this->items[] = clone $item;
             
-            if (++$this->count === $this->chunkSize) {
+            if (\count($this->items) === $this->chunkSize) {
                 \shuffle($this->items);
                 
                 foreach ($this->items as $item) {
@@ -50,7 +65,6 @@ final class ShuffleChunks extends Shuffle
                 }
                 
                 $this->items = [];
-                $this->count = 0;
             }
         }
         
@@ -60,19 +74,16 @@ final class ShuffleChunks extends Shuffle
             yield $item->key => $item->value;
         }
         
-        $this->reset();
-    }
-    
-    public function mergedWith(Shuffle $other): Shuffle
-    {
-        return $other instanceof self
-            ? self::create(\max($this->chunkSize, $other->chunkSize))
-            : self::create();
-    }
-    
-    protected function reset(): void
-    {
         $this->items = [];
-        $this->count = 0;
+    }
+    
+    public function mergeWith(Shuffle $other): ?Shuffle
+    {
+        if ($other instanceof self) {
+            $this->chunkSize = \max($this->chunkSize, $other->chunkSize);
+            return null;
+        }
+        
+        return $other;
     }
 }

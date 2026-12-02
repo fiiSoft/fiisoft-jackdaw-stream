@@ -4,10 +4,11 @@ namespace FiiSoft\Jackdaw\Operation\Mapping;
 
 use FiiSoft\Jackdaw\Internal\Signal;
 use FiiSoft\Jackdaw\Operation\Internal\BaseOperation;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\ResetsKeys;
 use FiiSoft\Jackdaw\Producer\Generator\Tokenizer;
 use FiiSoft\Jackdaw\Producer\Producers;
 
-final class Tokenize extends BaseOperation
+final class Tokenize extends BaseOperation implements ResetsKeys
 {
     private Tokenizer $tokenizer;
     

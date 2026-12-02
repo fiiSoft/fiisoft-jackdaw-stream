@@ -58,6 +58,7 @@ final class ResultItemTest extends TestCase
         self::assertFalse($item->notFound());
     
         self::assertSame(15, $item->get());
+        self::assertSame(15, $item->value());
         self::assertSame('a', $item->key());
     
         self::assertSame([15], $item->toArray());
@@ -75,7 +76,7 @@ final class ResultItemTest extends TestCase
     {
         $item = ResultItem::createFound(new Item(0, [1, 2, 3]));
         
-        self::assertSame('1,2,3', $item->toString());
+        self::assertSame('1,2,3', $item->toString(','));
         self::assertSame('1 2 3', $item->toString(' '));
     }
     
@@ -83,7 +84,7 @@ final class ResultItemTest extends TestCase
     {
         $item = ResultItem::createFound(new Item(0, ['a' => 1, 'b' => 2, 'c' => 3]));
         
-        self::assertSame('1,2,3', $item->toString());
+        self::assertSame('1,2,3', $item->toString(','));
         self::assertSame('[1,2,3]', $item->toJson());
         self::assertSame('{"a":1,"b":2,"c":3}', $item->toJsonAssoc());
         self::assertSame([1, 2, 3], $item->toArray());

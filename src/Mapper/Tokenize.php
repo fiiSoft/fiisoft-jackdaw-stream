@@ -2,9 +2,9 @@
 
 namespace FiiSoft\Jackdaw\Mapper;
 
-use FiiSoft\Jackdaw\Mapper\Internal\StateMapper;
+use FiiSoft\Jackdaw\Mapper\Internal\BaseMapper;
 
-final class Tokenize extends StateMapper
+final class Tokenize extends BaseMapper
 {
     private string $tokens;
     
@@ -31,7 +31,25 @@ final class Tokenize extends StateMapper
         return $result;
     }
     
-    protected function buildValueMapper(iterable $stream): iterable
+    /**
+     * @param string $key
+     * @param mixed $value
+     * @return string[]
+     */
+    public function mapKey($key, $value = null): array
+    {
+        $result = [];
+        
+        $token = \strtok($key, $this->tokens);
+        while ($token !== false) {
+            $result[] = $token;
+            $token = \strtok($this->tokens);
+        }
+        
+        return $result;
+    }
+    
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $value) {
             $result = [];
@@ -46,8 +64,30 @@ final class Tokenize extends StateMapper
         }
     }
     
+    protected function buildKeyToValueMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $key => $value) {
+            $result = [];
+            
+            $token = \strtok($key, $this->tokens);
+            while ($token !== false) {
+                $result[] = $token;
+                $token = \strtok($this->tokens);
+            }
+            
+            yield $key => $result;
+        }
+    }
+    
     public function tokens(): string
     {
         return $this->tokens;
+    }
+    
+    public function equals(Mapper $other): bool
+    {
+        return $other === $this || $other instanceof $this
+            && $other->mapperMode === $this->mapperMode
+            && $other->tokens === $this->tokens;
     }
 }

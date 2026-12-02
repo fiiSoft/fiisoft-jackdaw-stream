@@ -3,10 +3,11 @@
 namespace FiiSoft\Jackdaw\Operation\Mapping;
 
 use FiiSoft\Jackdaw\Operation\Internal\BaseOperation;
+use FiiSoft\Jackdaw\Operation\Internal\Descriptor\ResetsKeys;
 use FiiSoft\Jackdaw\Operation\Mapping\Tuple\AssocTuple;
 use FiiSoft\Jackdaw\Operation\Mapping\Tuple\NumericTuple;
 
-abstract class Tuple extends BaseOperation
+abstract class Tuple extends BaseOperation implements ResetsKeys
 {
     private bool $isAssoc;
     

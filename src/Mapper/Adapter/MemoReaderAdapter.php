@@ -2,10 +2,11 @@
 
 namespace FiiSoft\Jackdaw\Mapper\Adapter;
 
-use FiiSoft\Jackdaw\Mapper\Internal\StateMapper;
+use FiiSoft\Jackdaw\Mapper\Internal\BaseMapper;
+use FiiSoft\Jackdaw\Mapper\Mapper;
 use FiiSoft\Jackdaw\Memo\MemoReader;
 
-final class MemoReaderAdapter extends StateMapper
+final class MemoReaderAdapter extends BaseMapper
 {
     private MemoReader $reader;
     
@@ -22,17 +23,42 @@ final class MemoReaderAdapter extends StateMapper
         return $this->reader->read();
     }
     
-    protected function buildValueMapper(iterable $stream): iterable
+    /**
+     * @inheritDoc
+     */
+    public function mapKey($key, $value = null)
+    {
+        return $this->reader->read();
+    }
+    
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $_) {
             yield $key => $this->reader->read();
         }
     }
     
-    protected function buildKeyMapper(iterable $stream): iterable
+    protected function buildValueToKeyMapper(iterable $stream): iterable
+    {
+        return $this->buildKeyToKeyMapper($stream);
+    }
+    
+    protected function buildKeyToKeyMapper(iterable $stream): iterable
     {
         foreach ($stream as $value) {
             yield $this->reader->read() => $value;
         }
+    }
+    
+    protected function buildKeyToValueMapper(iterable $stream): iterable
+    {
+        return $this->buildValueToValueMapper($stream);
+    }
+    
+    public function equals(Mapper $other): bool
+    {
+        return $other === $this || $other instanceof $this
+            && $other->mapperMode === $this->mapperMode
+            && $other->reader->equals($this->reader);
     }
 }

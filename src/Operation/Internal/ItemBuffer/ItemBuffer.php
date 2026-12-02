@@ -28,7 +28,7 @@ interface ItemBuffer extends Destroyable
     /**
      * @return Producer allows to iterate over collected items
      */
-    public function createProducer(): Producer;
+    public function createProducer(bool $reverse = false): Producer;
     
     /**
      * Returns collected data as array, with original keys or reindexed.

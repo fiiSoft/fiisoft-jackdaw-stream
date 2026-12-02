@@ -15,9 +15,17 @@ final class ReindexKeysSimple extends StatelessMapper
     }
     
     /**
+     * @return array<int, mixed>
+     */
+    public function mapKey($key, $value = null): array
+    {
+        return \array_values($key);
+    }
+    
+    /**
      * @inheritDoc
      */
-    protected function buildValueMapper(iterable $stream): iterable
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $value) {
             yield $key => \array_values($value);

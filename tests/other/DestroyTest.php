@@ -14,12 +14,13 @@ use FiiSoft\Jackdaw\Internal\Item;
 use FiiSoft\Jackdaw\Mapper\Mappers;
 use FiiSoft\Jackdaw\Memo\Memo;
 use FiiSoft\Jackdaw\Operation\Collecting\Fork\Adapter\IdleForkHandler;
+use FiiSoft\Jackdaw\Operation\Collecting\Reverse\ReverseArrayIterator;
+use FiiSoft\Jackdaw\Operation\Collecting\Reverse\ReverseValuesIterator;
 use FiiSoft\Jackdaw\Operation\Collecting\Segregate\Bucket;
 use FiiSoft\Jackdaw\Operation\Collecting\Segregate\BucketListIterator;
 use FiiSoft\Jackdaw\Operation\Internal\ItemBuffer\CircularBufferIterator;
 use FiiSoft\Jackdaw\Operation\Internal\ItemBuffer\SingleItemBuffer;
-use FiiSoft\Jackdaw\Producer\Internal\ForwardItemsIterator;
-use FiiSoft\Jackdaw\Producer\Internal\ReverseItemsIterator;
+use FiiSoft\Jackdaw\Operation\Internal\ItemIterator\ItemsIterator;
 use FiiSoft\Jackdaw\Producer\MultiProducer;
 use FiiSoft\Jackdaw\Producer\Producer;
 use FiiSoft\Jackdaw\Producer\Producers;
@@ -56,7 +57,7 @@ final class DestroyTest extends TestCase
             ->storeIn($buffer)
             ->chunk(2)
             ->filter(Filters::size()->eq(2))
-            ->concat('');
+            ->concat();
         
         $collector = $stream->collect();
         
@@ -164,8 +165,10 @@ final class DestroyTest extends TestCase
             'MultiProducer' => [Producers::multiSourced(Producers::queue(['a', 'b']), Producers::getAdapter(['c']))],
             'BucketListIterator' => [new BucketListIterator([new Bucket(), new Bucket(), new Bucket()])],
             'CircularBufferIterator' => [new CircularBufferIterator(self::convertToItems(['a', 'b', 'c']), 3, 1)],
-            'ForwardItemsIterator' => [new ForwardItemsIterator(self::convertToItems([1, 2, 3]))],
-            'ReverseItemsIterator' => [new ReverseItemsIterator(self::convertToItems(['a', 'b', 'c']))],
+            'ItemsIterator_forward' => [ItemsIterator::normal(self::convertToItems([1, 2, 3]))],
+            'ReverseArrayIterator' => [new ReverseArrayIterator(['a', 'b', 'c'])],
+            'ItemsIterator_reverse' => [ItemsIterator::reversed(self::convertToItems(['a', 'b', 'c']))],
+            'ReverseNumericalArrayIterator' => [new ReverseValuesIterator(['a', 'b', 'c'])],
             'ArrayIteratorAdapter' => [Producers::getAdapter(new \ArrayIterator(['a', 'b', 'c']))],
             'TraversableAdapter' => [Producers::getAdapter(new \ArrayObject(['a', 'b', 'c']))],
         ];
@@ -251,8 +254,8 @@ final class DestroyTest extends TestCase
         //given
         $producer = Producers::tokenizer(' ', 'this is the way');
         
-        self::assertSame('thisistheway', $producer->stream()->toString(''));
-        self::assertSame('thisistheway', $producer->stream()->toString(''));
+        self::assertSame('thisistheway', $producer->stream()->toString());
+        self::assertSame('thisistheway', $producer->stream()->toString());
         
         //when
         $producer->destroy();
@@ -266,8 +269,8 @@ final class DestroyTest extends TestCase
         //given
         $producer = Producers::flattener([['this', 'is'], ['the', ['way']]]);
         
-        self::assertSame('thisistheway', $producer->stream()->toString(''));
-        self::assertSame('thisistheway', $producer->stream()->toString(''));
+        self::assertSame('thisistheway', $producer->stream()->toString());
+        self::assertSame('thisistheway', $producer->stream()->toString());
         
         //when
         $producer->destroy();
@@ -424,7 +427,7 @@ final class DestroyTest extends TestCase
         $stream->destroy();
     }
     
-    public function test_Fork_destroy_with_onerror_handler(): void
+    public function test_Fork_destroy_alternative(): void
     {
         $stream = Stream::from(['a', 'b', 'c', 'd', 'e'])
             ->onError(OnError::abort())
@@ -819,6 +822,19 @@ final class DestroyTest extends TestCase
         self::assertSame([1, 2, 3, 4], $stream->toArray());
         
         $stream->destroy();
+    }
+    
+    public function test_Chopper_destroy(): void
+    {
+        $chopper = Producers::chopper('qwertyuio', 3);
+        
+        self::assertSame(['qwe', 'rty', 'uio'], $chopper->stream()->toArray());
+        
+        $chopper->destroy();
+        
+        self::assertTrue($chopper->stream()->isEmpty()->get());
+        self::assertSame('', $chopper->stream()->toString());
+        self::assertSame([], $chopper->stream()->toArrayAssoc());
     }
     
     /**

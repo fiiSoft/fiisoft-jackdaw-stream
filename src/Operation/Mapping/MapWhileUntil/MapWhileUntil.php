@@ -19,7 +19,7 @@ abstract class MapWhileUntil extends BaseOperation
     
     /**
      * @param FilterReady|callable|array<string|int, mixed>|scalar $condition
-     * @param MapperReady|callable|iterable|mixed $mapper
+     * @param MapperReady|callable|iterable|array<string|int, MapperReady|callable|iterable|mixed>|mixed $mapper
      */
     final public function __construct($condition, $mapper)
     {

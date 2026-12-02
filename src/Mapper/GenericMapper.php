@@ -7,9 +7,9 @@ use FiiSoft\Jackdaw\Mapper\Exception\MapperExceptionFactory;
 use FiiSoft\Jackdaw\Mapper\Generic\OneArg;
 use FiiSoft\Jackdaw\Mapper\Generic\TwoArgs;
 use FiiSoft\Jackdaw\Mapper\Generic\ZeroArg;
-use FiiSoft\Jackdaw\Mapper\Internal\StateMapper;
+use FiiSoft\Jackdaw\Mapper\Internal\BaseMapper;
 
-abstract class GenericMapper extends StateMapper
+abstract class GenericMapper extends BaseMapper
 {
     /** @var callable */
     protected $callable;
@@ -34,5 +34,12 @@ abstract class GenericMapper extends StateMapper
     final protected function __construct(callable $mapper)
     {
         $this->callable = $mapper;
+    }
+    
+    final public function equals(Mapper $other): bool
+    {
+        return $other === $this || $other instanceof $this
+            && $other->mapperMode === $this->mapperMode
+            && $other->callable === $this->callable;
     }
 }

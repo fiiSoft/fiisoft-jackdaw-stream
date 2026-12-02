@@ -21,4 +21,9 @@ final class FilterAdapter implements Discriminator
     {
         return $this->filter->isAllowed($value, $key);
     }
+    
+    public function equals(Discriminator $other): bool
+    {
+        return $other === $this || $other instanceof $this && $other->filter->equals($this->filter);
+    }
 }

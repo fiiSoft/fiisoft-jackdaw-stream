@@ -2,19 +2,19 @@
 
 namespace FiiSoft\Jackdaw\Mapper;
 
-use FiiSoft\Jackdaw\Mapper\Internal\StateMapper;
+use FiiSoft\Jackdaw\Mapper\Internal\BaseMapper;
 
-final class Simple extends StateMapper
+final class Simple extends BaseMapper
 {
     /** @var mixed */
-    private $value;
+    private $something;
     
     /**
-     * @param mixed $value
+     * @param mixed $something
      */
-    public function __construct($value)
+    public function __construct($something)
     {
-        $this->value = $value;
+        $this->something = $something;
     }
     
     /**
@@ -22,30 +22,63 @@ final class Simple extends StateMapper
      */
     public function map($value, $key = null)
     {
-        return $this->value;
+        return $this->something;
     }
     
-    protected function buildValueMapper(iterable $stream): iterable
+    /**
+     * @inheritDoc
+     */
+    public function mapKey($key, $value = null)
+    {
+        return $this->something;
+    }
+    
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $_) {
-            yield $key => $this->value;
+            yield $key => $this->something;
         }
     }
     
-    protected function buildKeyMapper(iterable $stream): iterable
+    protected function buildValueToKeyMapper(iterable $stream): iterable
+    {
+        return $this->buildKeyToKeyMapper($stream);
+    }
+    
+    protected function buildKeyToKeyMapper(iterable $stream): iterable
     {
         foreach ($stream as $value) {
-            yield $this->value => $value;
+            yield $this->something => $value;
         }
+    }
+    
+    protected function buildKeyToValueMapper(iterable $stream): iterable
+    {
+        return $this->buildValueToValueMapper($stream);
     }
     
     public function mergeWith(Mapper $other): bool
     {
         if ($other instanceof self) {
-            $this->value = $other->value;
+            $this->something = $other->something;
             return true;
         }
         
         return false;
+    }
+    
+    public function equals(Mapper $other): bool
+    {
+        return $other === $this || $other instanceof $this
+            && $other->mapperMode === $this->mapperMode
+            && $other->something === $this->something;
+    }
+    
+    /**
+     * @return mixed
+     */
+    public function getValue()
+    {
+        return $this->something;
     }
 }

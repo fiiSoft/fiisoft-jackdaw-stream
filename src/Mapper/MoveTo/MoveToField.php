@@ -2,6 +2,7 @@
 
 namespace FiiSoft\Jackdaw\Mapper\MoveTo;
 
+use FiiSoft\Jackdaw\Mapper\Mapper;
 use FiiSoft\Jackdaw\Mapper\MoveTo;
 
 final class MoveToField extends MoveTo
@@ -16,10 +17,32 @@ final class MoveToField extends MoveTo
         return [$this->field => $value];
     }
     
-    protected function buildValueMapper(iterable $stream): iterable
+    /**
+     * @return array<string|int, mixed>
+     */
+    public function mapKey($key, $value = null): array
+    {
+        return [$this->field => $key];
+    }
+    
+    protected function buildValueToValueMapper(iterable $stream): iterable
     {
         foreach ($stream as $key => $value) {
             yield $key => [$this->field => $value];
         }
+    }
+    
+    protected function buildKeyToValueMapper(iterable $stream): iterable
+    {
+        foreach ($stream as $key => $_) {
+            yield $key => [$this->field => $key];
+        }
+    }
+    
+    public function equals(Mapper $other): bool
+    {
+        return $other === $this || $other instanceof $this
+            && $other->mapperMode === $this->mapperMode
+            && $other->field === $this->field;
     }
 }
